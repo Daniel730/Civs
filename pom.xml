@@ -46,11 +46,6 @@
             <url>https://repo.janmm14.de/repository/public/</url>
         </repository>
         <repository>
-            <id>reflex.public</id>
-            <name>Public Reflex Repository</name>
-            <url>https://archiva.reflex.rip/repository/public/</url>
-        </repository>
-        <repository>
             <id>papermc</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
@@ -170,13 +165,6 @@
         </dependency>
 
         <dependency>
-            <groupId>rip.reflex</groupId>
-            <artifactId>ReflexAPI</artifactId>
-            <scope>provided</scope>
-            <version>7</version>
-        </dependency>
-
-        <dependency>
             <groupId>de.janmm14</groupId>
             <artifactId>aac-api</artifactId>
             <version>4.2.0</version>
@@ -196,20 +184,20 @@
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-api</artifactId>
-            <version>5.1.1</version>
+            <version>5.2.0</version>
             <scope>provided</scope>
         </dependency>
 
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-text-minimessage</artifactId>
-            <version>5.1.1</version>
+            <version>5.2.0</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-text-serializer-legacy</artifactId>
-            <version>5.1.1</version>
+            <version>5.2.0</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

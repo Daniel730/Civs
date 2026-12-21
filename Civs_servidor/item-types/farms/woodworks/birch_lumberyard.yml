@@ -45,7 +45,7 @@ upkeep:
       - DIAMOND_AXE
     output:
       - BIRCH_LOG*8
-  2:
+  3:
     tools:
       - NETHERITE_AXE
     output:

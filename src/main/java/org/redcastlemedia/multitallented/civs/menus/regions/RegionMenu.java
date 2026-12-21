@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -124,6 +125,15 @@ public class RegionMenu extends CustomMenu {
                     lore.add(localeManager.getTranslation(player, "turret-repair-warning")
                             .replace("$1", String.join(", ", missing)));
                 }
+            } else if (!region.getFailingUpkeeps().isEmpty()
+                    && region.getFailingUpkeeps().size() >= regionType.getUpkeeps().size()) {
+                // Every upkeep is failing: say why the structure stopped, right on its icon.
+                List<String> missing = RegionChestUtil.summarizeMissingUpkeepMaterials(region, regionType);
+                String reason = missing.isEmpty()
+                        ? localeManager.getTranslation(player, "region-upkeep-output-full")
+                        : localeManager.getTranslation(player, "region-upkeep-missing")
+                                .replace("$2", String.join(", ", missing));
+                lore.add(ChatColor.RED + reason.replace("$1", regionType.getDisplayName(player)));
             }
             if (RegionChestUtil.isFarmRegion(region)) {
                 int toolDurability = RegionChestUtil.getLowestToolDurabilityPercent(region);
