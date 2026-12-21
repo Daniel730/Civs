@@ -1,5 +1,5 @@
 id: guild_thief
-enabled: true
+enabled: false
 display: custom-mob-guild-thief
 type: VINDICATOR
 health: 45
