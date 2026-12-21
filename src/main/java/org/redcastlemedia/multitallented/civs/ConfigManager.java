@@ -446,6 +446,8 @@ public class ConfigManager {
             customMobBossBarPreview = config.getBoolean("custom-mob-boss-bar-preview", true);
             customMobBossBarPreviewSeconds = Math.max(1,
                     config.getInt("custom-mob-boss-bar-preview-seconds", 5));
+            customMobRegionSpawnCooldownSeconds = Math.max(0,
+                    config.getInt("custom-mob-region-spawn-cooldown-seconds", 300));
             farmOutputParticles = config.getBoolean("farm-output-particles", false);
             denyArrowTurretShootAtMobs = config.getBoolean("disable-arrow-turret-shooting-at-mobs", false);
             portMana = config.getInt("port.mana", 0);
