@@ -1,5 +1,9 @@
 package org.redcastlemedia.multitallented.civs.regions;
 
+import org.redcastlemedia.multitallented.civs.stats.StatManager;
+import org.redcastlemedia.multitallented.civs.stats.StatTotals;
+import org.redcastlemedia.multitallented.civs.stats.TerritorialStat;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -261,7 +265,7 @@ public class Region {
         }
 
         long difference = new Date().getTime() - lastTick;
-        long remainingCooldown = ((regionType.getPeriod()*1000 - difference) / 1000);
+        long remainingCooldown = ((applyOwnerBuildSpeed(regionType.getPeriod())*1000 - difference) / 1000);
         return remainingCooldown < 0 ? 0 : remainingCooldown;
     }
 
@@ -737,7 +741,28 @@ public class Region {
                     .getGovernment(town.getGovernmentType()));
         }
 
+        period = applyOwnerBuildSpeed(period);
         return lastTick + period * 1000 < new Date().getTime();
+    }
+
+    /**
+     * Territorial perk {@code build_speed}: the fastest online owner shortens the production
+     * period (0.05 = 5% faster). Capped at 50% so a region never ticks more than twice as often.
+     */
+    long applyOwnerBuildSpeed(long period) {
+        double best = 0;
+        for (UUID ownerId : getOwners()) {
+            if (Bukkit.getPlayer(ownerId) == null) {
+                continue;
+            }
+            StatTotals totals = StatManager.getInstance().getStatTotals(ownerId, TerritorialStat.BUILD_SPEED);
+            double speed = 1 - (1 - totals.getAddTotal()) / Math.max(0.01, totals.getMultiplyTotal());
+            best = Math.max(best, speed);
+        }
+        if (best <= 0) {
+            return period;
+        }
+        return Math.max(1, Math.round(period * (1 - Math.min(0.5, best))));
     }
     public boolean hasUpkeepItems() {
         return hasUpkeepItems(false);
