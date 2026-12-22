@@ -11,7 +11,7 @@ white-list-worlds: []
 # with towns in this world
 pvp-worlds: []
 
-default-language: en
+default-language: pt_br
 line-break-length: 40
 line-break-length-per-language:
   en: 40

@@ -17,6 +17,7 @@ import org.reflections.scanners.ResourcesScanner;
 import java.io.File;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
@@ -58,12 +59,11 @@ public class LocaleManager {
         if (!languageMap.containsKey(language) ||
                 !languageMap.get(language).containsKey(key) ||
                 languageMap.get(language).get(key).isEmpty()) {
-            HashMap<String, String> map = languageMap.get(ConfigManager.getInstance().getDefaultLanguage());
-            if (map == null) {
+            if (languageMap.get(ConfigManager.getInstance().getDefaultLanguage()) == null) {
                 Civs.logger.severe("Unable to find default language for " + ConfigManager.getInstance().getDefaultLanguage());
                 return "";
             }
-            String translation = map.get(key);
+            String translation = getDefaultTranslation(key);
             if (translation == null) {
                 if (loggedMissingKeys.add(key)) {
                     Civs.logger.log(Level.WARNING,
@@ -75,6 +75,18 @@ public class LocaleManager {
             return Util.parseColors(textPrefix + replaceVariables(translation, variables));
         }
         return Util.parseColors(textPrefix + replaceVariables(languageMap.get(language).get(key), variables));
+    }
+
+    /** The default language first; English is the most complete one and covers what the default does not have. */
+    private String getDefaultTranslation(String key) {
+        for (String language : new String[] { ConfigManager.getInstance().getDefaultLanguage(), "en" }) {
+            Map<String, String> map = languageMap.get(language);
+            String translation = map == null ? null : map.get(key);
+            if (translation != null && !translation.isEmpty()) {
+                return translation;
+            }
+        }
+        return null;
     }
 
     private String[] getVariables(String key) {
@@ -100,7 +112,7 @@ public class LocaleManager {
         if (!languageMap.containsKey(language) ||
                 !languageMap.get(language).containsKey(key) ||
                 languageMap.get(language).get(key).isEmpty()) {
-            return textPrefix + languageMap.get(ConfigManager.getInstance().getDefaultLanguage()).get(key);
+            return textPrefix + getDefaultTranslation(key);
         }
         return textPrefix + languageMap.get(language).get(key);
     }
