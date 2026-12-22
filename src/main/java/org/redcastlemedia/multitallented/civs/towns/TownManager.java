@@ -821,7 +821,7 @@ public class TownManager {
         double bank = 0;
         if (townType.getChild() != null) {
             intersectTown = intersectTowns.get(0);
-            if (intersectTown.getPopulation() < townType.getChildPopulation()) {
+            if (intersectTown.getGrowthPopulation() < townType.getChildPopulation()) {
                 CivItem intersectTownItem = ItemManager.getInstance().getItemType(intersectTown.getType().toLowerCase());
                 String localIntersectName = intersectTownItem.getDisplayName(player);
                 player.sendMessage(Civs.getPrefix() + localeManager.getTranslation(player, "population-req")
@@ -860,6 +860,9 @@ public class TownManager {
         newTown.setEffects(new HashMap<>(townType.getEffects()));
         newTown.setChildLocations(childLocations);
         newTown.setBankAccount(bank);
+        if (intersectTown != null) {
+            newTown.setExternalResidents(intersectTown.getExternalResidents());
+        }
         Government government = setGovTypeAndMaxPower(governmentType, newTown);
 
         if (childTownType != null) {
