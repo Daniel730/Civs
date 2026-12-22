@@ -1,16 +1,31 @@
 package org.redcastlemedia.multitallented.civs.registry;
 
+import java.io.IOException;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 import org.bukkit.GameRule;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Statistic;
+import org.bukkit.attribute.Attributable;
 import org.bukkit.block.Biome;
+import org.bukkit.command.CommandSender;
 import org.bukkit.damage.DamageEffect;
 import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Pose;
+import org.bukkit.entity.SpawnCategory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.redcastlemedia.multitallented.civs.DamageSourceImpl;
+import org.redcastlemedia.multitallented.civs.ItemStackImpl;
 
 import com.destroystokyo.paper.SkinParts;
 
@@ -18,9 +33,11 @@ import io.papermc.paper.InternalAPIBridge;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.entity.poi.PoiType;
+import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
 import io.papermc.paper.world.damagesource.CombatEntry;
 import io.papermc.paper.world.damagesource.FallLocationType;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.flattener.ComponentFlattener;
 
 /**
  * An {@link InternalAPIBridge} implementation loaded via
@@ -88,6 +105,61 @@ public class FakeInternalAPIBridge implements InternalAPIBridge {
 
     @Override
     public Set<Pose> validMannequinPoses() {
+        throw unsupported();
+    }
+
+    @Override
+    public DamageSource.Builder createDamageSourceBuilder(DamageType damageType) {
+        return new DamageSourceImpl.Builder(damageType);
+    }
+
+    @Override
+    public ItemStack createEmptyStack() {
+        return new ItemStackImpl(Material.AIR, 0);
+    }
+
+    @Override
+    public ComponentFlattener componentFlattener() {
+        return ComponentFlattener.basic();
+    }
+
+    @Override
+    public String getTranslationKey(EntityType entityType) {
+        throw unsupported();
+    }
+
+    @Override
+    public SpawnCategory getSpawnCategory(EntityType entityType) {
+        throw unsupported();
+    }
+
+    @Override
+    public ItemStack deserializeItem(byte[] bytes) {
+        throw unsupported();
+    }
+
+    @Override
+    public boolean hasDefaultEntityAttributes(NamespacedKey key) {
+        throw unsupported();
+    }
+
+    @Override
+    public Attributable getDefaultEntityAttributes(NamespacedKey key) {
+        throw unsupported();
+    }
+
+    @Override
+    public String getStatisticCriteriaKey(Statistic statistic) {
+        throw unsupported();
+    }
+
+    @Override
+    public LifecycleEventManager<Plugin> createPluginLifecycleEventManager(JavaPlugin plugin, BooleanSupplier allowReload) {
+        throw unsupported();
+    }
+
+    @Override
+    public Component resolveWithContext(Component component, CommandSender sender, Entity viewer, boolean check) throws IOException {
         throw unsupported();
     }
 

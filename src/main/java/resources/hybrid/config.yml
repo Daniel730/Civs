@@ -35,6 +35,8 @@ auction-max-price: 1000000.0
 allow-skills: true
 #enables the class selection and spell system (class menu, spell casting)
 use-classes-and-spells: true
+#when true, RPGServer owns player identity/paths and max health; manual class switching is disabled
+external-class-management: true
 # Mana HUD channel.
 # bossbar = subtle mana bar; keeps vanilla hearts (preferred over composed/hearts-slot)
 # auto = BossBar when AuraSkills is present, else ActionBar

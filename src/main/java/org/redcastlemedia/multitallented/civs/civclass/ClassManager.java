@@ -196,7 +196,8 @@ public class ClassManager {
             SpellType spellType = (SpellType) ItemManager.getInstance().getItemType(spellName);
             SpellManager.initPassiveSpell(civilian, spellType, player);
         }
-        if (ConfigManager.getInstance().getUseClassesAndSpells()) {
+        if (ConfigManager.getInstance().getUseClassesAndSpells()
+                && !ConfigManager.getInstance().isExternalClassManagement()) {
             ClassType classType = (ClassType) ItemManager.getInstance().getItemType(civClass.getType());
             player.setHealthScale(20);
             player.getAttribute(Attribute.MAX_HEALTH).setBaseValue(classType.getMaxHealth());
@@ -325,6 +326,53 @@ public class ClassManager {
         civClass.setSelectedClass(true);
         ClassManager.getInstance().saveClass(civClass);
         ClassManager.getInstance().loadPlayer(player, civilian);
+    }
+
+    /**
+     * Synchronizes the player's current Civs class type with an external RPG path (warrior, merchant, builder, or
+     * default) in-place, preserving id, level, selected spells and slot order without touching MAX_HEALTH.
+     */
+    public CivClass syncExternalClass(Player player, String classTypeName) {
+        if (player == null) {
+            return null;
+        }
+        Civilian civilian = CivilianManager.getInstance().getCivilian(player.getUniqueId());
+        if (civilian == null) {
+            return null;
+        }
+        String requested = classTypeName == null || classTypeName.isBlank()
+                ? ConfigManager.getInstance().getDefaultClass()
+                : classTypeName.trim().toLowerCase(java.util.Locale.ROOT);
+        ClassType targetType = ItemManager.getInstance().getItemType(requested) instanceof ClassType found
+                ? found
+                : resolveDefaultClassType(ConfigManager.getInstance().getDefaultClass());
+        if (targetType == null) {
+            return civilian.getCurrentClass();
+        }
+        CivClass civClass = civilian.getCurrentClass();
+        if (civClass == null) {
+            civClass = createNewClass(civilian, targetType);
+            if (civClass == null) {
+                return null;
+            }
+            return civClass;
+        }
+        if (targetType.getProcessedName().equalsIgnoreCase(civClass.getType())) {
+            return civClass;
+        }
+        if (!civilian.getCombatBar().isEmpty()) {
+            SpellUtil.removeCombatBar(player, civilian);
+        }
+        SpellManager.removePassiveSpells(civilian);
+        civClass.setType(targetType.getProcessedName());
+        civClass.setSelectedClass(true);
+        saveClass(civClass);
+        for (String spellName : civClass.getSelectedSpells().values()) {
+            if (ItemManager.getInstance().getItemType(spellName) instanceof SpellType spellType) {
+                SpellManager.initPassiveSpell(civilian, spellType, player);
+            }
+        }
+        return civClass;
     }
 
     public void unloadPlayer(Player player) {

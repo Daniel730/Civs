@@ -118,6 +118,7 @@ public class ConfigManager {
     boolean allowFoodHealInCombat;
     long townGracePeriod;
     boolean useClassesAndSpells;
+    boolean externalClassManagement;
     Map<String, List<String>> customItemDescriptions;
     @Getter
     Material townRingMat;
@@ -321,6 +322,7 @@ public class ConfigManager {
     public boolean getFoodHealInCombat() { return allowFoodHealInCombat; }
     public long getTownGracePeriod() { return townGracePeriod; }
     public boolean getUseClassesAndSpells() { return useClassesAndSpells; }
+    public boolean isExternalClassManagement() { return externalClassManagement; }
     public int getLineBreakLength(String locale) {
         return lineLengthMap.getOrDefault(locale, lineBreakLength);
     }
@@ -478,6 +480,7 @@ public class ConfigManager {
             combatTagEnabled = config.getBoolean("combat-tag-enabled", true);
             useWarEnabled = config.getBoolean("use-war-enabled", true);
             useClassesAndSpells = config.getBoolean("use-classes-and-spells", false);
+            externalClassManagement = config.getBoolean("external-class-management", false);
             getGovSettings(config);
             maxTax = config.getDouble("max-town-tax", 50);
             daysBetweenVotes = config.getInt("days-between-elections", 7);

@@ -99,3 +99,10 @@ mc/
 # Local sibling build path / nested clone (cloud QA)
 Civs-1.11.6
 civs-quests/
+
+# Python virtualenvs & bytecode (do not commit)
+scripts/qa/.venv/
+.venv/
+**/__pycache__/
+*.pyc
+p26.json
