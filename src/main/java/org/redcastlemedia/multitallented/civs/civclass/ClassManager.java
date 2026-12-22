@@ -27,6 +27,7 @@ import org.redcastlemedia.multitallented.civs.spells.SpellManager;
 import org.redcastlemedia.multitallented.civs.spells.SpellType;
 import org.redcastlemedia.multitallented.civs.spells.SpellUtil;
 import org.redcastlemedia.multitallented.civs.spells.civstate.CivState;
+import org.redcastlemedia.multitallented.civs.tutorials.TutorialManager;
 
 @CivsSingleton
 public class ClassManager {
@@ -62,6 +63,9 @@ public class ClassManager {
                         classId = UUID.randomUUID();
                     }
                     UUID uuid = UUID.fromString(classConfig.getString("uuid"));
+                    if (isLoaded(uuid, classId)) {
+                        continue; // reload: the object in memory is the one in use
+                    }
                     String className = classConfig.getString("type");
                     int manaPerSecond = classConfig.getInt("mana-per-second", 1);
                     int maxMana = classConfig.getInt("max-mana", 100);
@@ -115,6 +119,12 @@ public class ClassManager {
             Civs.logger.severe("Unable to set currentClass for civilians");
         }
     }
+
+    private static boolean isLoaded(UUID uuid, UUID classId) {
+        return classes.getOrDefault(uuid, Set.of()).stream()
+                .anyMatch(civClass -> civClass.getId().equals(classId));
+    }
+
     public void saveClass(CivClass civClass) {
         if (!ConfigManager.getInstance().getUseClassesAndSpells() || Civs.getInstance() == null) {
             return;
@@ -349,7 +359,8 @@ public class ClassManager {
         if (targetType == null) {
             return civilian.getCurrentClass();
         }
-        CivClass civClass = civilian.getCurrentClass();
+        TutorialManager.getInstance().followPath(civilian, targetType.getProcessedName());
+        CivClass civClass = keepSingleClass(civilian, targetType.getProcessedName());
         if (civClass == null) {
             civClass = createNewClass(civilian, targetType);
             if (civClass == null) {
@@ -373,6 +384,39 @@ public class ClassManager {
             }
         }
         return civClass;
+    }
+
+    /**
+     * Players from before the RPG paths may own several classes marked as selected, and which one was
+     * loaded was random. Settles on the one with the most progress and unselects the others.
+     */
+    private CivClass keepSingleClass(Civilian civilian, String typeName) {
+        CivClass current = civilian.getCurrentClass();
+        CivClass best = pickBest(current, civilian.getCivClasses(), typeName);
+        if (best != current) {
+            switchClass(civilian, best);
+        }
+        for (CivClass other : civilian.getCivClasses()) {
+            if (other != best && other.isSelectedClass()) {
+                other.setSelectedClass(false);
+                saveClass(other);
+            }
+        }
+        return best;
+    }
+
+    /** Highest level first, then the class already on this path, then the one in use. */
+    static CivClass pickBest(CivClass current, Iterable<CivClass> owned, String typeName) {
+        CivClass best = current;
+        for (CivClass civClass : owned) {
+            if (best == null || civClass.getLevel() > best.getLevel()
+                    || (civClass.getLevel() == best.getLevel()
+                    && civClass.getType().equalsIgnoreCase(typeName)
+                    && !best.getType().equalsIgnoreCase(typeName))) {
+                best = civClass;
+            }
+        }
+        return best;
     }
 
     public void unloadPlayer(Player player) {

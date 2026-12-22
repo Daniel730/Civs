@@ -210,6 +210,33 @@ public class TutorialManager {
         sendMessageForCurrentTutorialStep(civilian, true);
     }
 
+    /**
+     * Moves the tutorial to the path chosen in RPGServer, when the player is waiting to choose one
+     * or is on another of the paths that could have been chosen.
+     */
+    public void followPath(Civilian civilian, String pathName) {
+        if (!ConfigManager.getInstance().isUseTutorial() || !tutorials.containsKey(pathName)
+                || civilian.getTutorialIndex() == -1 || pathName.equals(civilian.getTutorialPath())) {
+            return;
+        }
+        if (!getPaths(civilian).contains(pathName)
+                && !isSiblingPath(pathName, civilian.getTutorialPath())) {
+            return;
+        }
+        civilian.setTutorialPath(pathName);
+        civilian.setTutorialIndex(0);
+        civilian.setTutorialProgress(0);
+        CivilianManager.getInstance().saveCivilian(civilian);
+        sendMessageForCurrentTutorialStep(civilian, true);
+    }
+
+    private boolean isSiblingPath(String pathName, String otherPathName) {
+        return tutorials.values().stream()
+                .flatMap(path -> path.getSteps().stream())
+                .filter(step -> "choose".equals(step.getType()) && step.getPaths() != null)
+                .anyMatch(step -> step.getPaths().contains(pathName) && step.getPaths().contains(otherPathName));
+    }
+
     public String getKey(String path, TutorialType type, TutorialStep step) {
         if (TutorialType.KILL.equals(type)) {
             return path + ":" + step.getType() + ":" + step.getKillType() + ":" + step.getTimes();
@@ -233,7 +260,12 @@ public class TutorialManager {
         if (step == null) {
             return;
         }
-
+        boolean isExternalPath = ConfigManager.getInstance().isExternalClassManagement();
+        if (isExternalPath && "choose".equals(step.getType()) && civilian.getCurrentClass() != null
+                && getPaths(civilian).contains(civilian.getCurrentClass().getType())) {
+            followPath(civilian, civilian.getCurrentClass().getType());
+            return;
+        }
 
         Player player = Bukkit.getPlayer(civilian.getUuid());
         if (player == null || !player.isOnline()) {
@@ -244,7 +276,7 @@ public class TutorialManager {
         }
 
         String type = step.getType();
-        if ("choose".equals(type)) {
+        if ("choose".equals(type) && !isExternalPath) {
             player.closeInventory();
             MenuManager.clearHistory(player.getUniqueId());
             MenuManager.getInstance().openMenu(player, "tutorial-choose-path", new HashMap<>());

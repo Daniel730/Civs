@@ -41,7 +41,8 @@ public class MainMenu extends CustomMenu {
         MenuManager.clearHistory(civilian.getUuid());
         MenuManager.clearData(civilian.getUuid());
         StructureUtil.removeBoundingBox(civilian.getUuid());
-        if (!TutorialManager.getInstance().getPathIcons(civilian).isEmpty()) {
+        if (!ConfigManager.getInstance().isExternalClassManagement() &&
+                !TutorialManager.getInstance().getPathIcons(civilian).isEmpty()) {
             return "tutorial-choose-path";
         }
         return null;
