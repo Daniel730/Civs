@@ -5,15 +5,22 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
 
+import java.io.File;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Material;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.TestUtil;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
@@ -114,5 +121,51 @@ public class ExternalClassTest extends TestUtil {
         if (ConfigManager.getInstance().getUseClassesAndSpells()) {
             assertFalse(civilian.getCurrentClass().isItemAllowed(Material.NETHERITE_SWORD));
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void restartLoadsTheSameClassInsteadOfACopy() throws Exception {
+        File oldData = Civs.dataLocation;
+        Civs oldCivs = Civs.getInstance();
+        Field civsField = staticField(Civs.class, "civs");
+        Field useClasses = ConfigManager.class.getDeclaredField("useClassesAndSpells");
+        useClasses.setAccessible(true);
+        boolean oldUseClasses = ConfigManager.getInstance().getUseClassesAndSpells();
+        Map<?, ?> classes = (Map<?, ?>) staticField(ClassManager.class, "classes").get(null);
+        Map<Object, Object> oldClasses = new HashMap<>(classes);
+        File data = Files.createTempDirectory("civs-classes").toFile();
+        try {
+            Civs.dataLocation = data;
+            civsField.set(null, mock(Civs.class));
+            useClasses.set(ConfigManager.getInstance(), true);
+            classes.clear();
+            CivClass saved = civClass("builder", 8);
+            ClassManager.getInstance().saveClass(saved);
+
+            ClassManager.getInstance().loadClasses();
+
+            Set<?> loaded = (Set<?>) classes.get(player.getUniqueId());
+            assertEquals(1, loaded.size());
+            CivClass restored = (CivClass) loaded.iterator().next();
+            assertEquals(saved.getId(), restored.getId());
+            ClassManager.getInstance().saveClass(restored);
+            assertEquals(1, new File(data, "class-data").list().length);
+
+            ClassManager.getInstance().loadClasses();
+            assertEquals("reload must not add a copy", 1, loaded.size());
+        } finally {
+            Civs.dataLocation = oldData;
+            civsField.set(null, oldCivs);
+            useClasses.set(ConfigManager.getInstance(), oldUseClasses);
+            classes.clear();
+            ((Map<Object, Object>) (Map<?, ?>) classes).putAll(oldClasses);
+        }
+    }
+
+    private static Field staticField(Class<?> owner, String name) throws Exception {
+        Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
     }
 }

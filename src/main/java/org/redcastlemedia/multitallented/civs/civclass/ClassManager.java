@@ -57,8 +57,8 @@ public class ClassManager {
                     FileConfiguration classConfig = new YamlConfiguration();
                     classConfig.load(file);
                     UUID classId;
-                    if (classConfig.isSet("classId")) {
-                        classId = UUID.fromString(classConfig.getString("classId"));
+                    if (classConfig.isSet("id")) {
+                        classId = UUID.fromString(classConfig.getString("id"));
                     } else {
                         classId = UUID.randomUUID();
                     }
