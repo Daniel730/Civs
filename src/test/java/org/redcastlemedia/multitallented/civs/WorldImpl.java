@@ -80,6 +80,10 @@ public class WorldImpl implements World {
         this.name = name;
     }
 
+    @Override
+    public void setAllowMonsterSpawning(boolean allow) {
+    }
+
     private HashMap<String, Block> blockMap = new HashMap<>();
 
     public void putBlock(int x, int y, int z, Block block) {

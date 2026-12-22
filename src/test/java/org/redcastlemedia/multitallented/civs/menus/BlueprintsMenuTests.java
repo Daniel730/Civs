@@ -117,7 +117,8 @@ public class BlueprintsMenuTests extends TestUtil {
         inventory.setItem(0,itemStack);
         blueprintsMenu.onCloseMenu(this.civilian, this.inventory);
         Civilian civilian = CivilianManager.getInstance().getCivilian(TestUtil.player.getUniqueId());
-        assertEquals(3, civilian.getStashItems().size());
+        assertTrue(civilian.getStashItems().containsKey("shelter"));
+        assertEquals(6, civilian.getStashItems().size()); // default, archer, shelter + warrior, merchant, builder
     }
 
     @Test
