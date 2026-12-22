@@ -19,8 +19,8 @@ import lombok.Setter;
 
 public class CivClass {
 
-    @Getter
-    private final String type;
+    @Getter @Setter
+    private String type;
     @Getter
     private final UUID uuid;
     @Deprecated

@@ -1226,9 +1226,15 @@ view-all-classes: Ver todas as classes
 new-class: Nova Classe
 new-class-desc: Comece uma nova classe sem perder seu progresso atual.
 spell-block: "@{RED}Uma magia esta impedindo você de fazer isso."
-default-name: Soldado
-default-desc: "HP: 16 Mana: 50 Regen: 1/s Armas: Todas Armadura: Pesada Grande Variedade de
-  magias. A classe mais customizável."
+class-managed-externally: "@{YELLOW}Sua classe segue seu caminho no RPG. Use /rpg hub para ver seu progresso."
+default-name: Aventureiro
+default-desc: "Mana: 50 Regen: 1/s Armas: Todas Armadura: Pesada. Sua classe acompanha o caminho escolhido no RPG."
+warrior-name: Guerreiro
+warrior-desc: "Caminho do Guerreiro: combate, defesa e força em batalha. Todas as armas e magias liberadas."
+merchant-name: Mercador
+merchant-desc: "Caminho do Mercador: comércio, lojas e prosperidade. Todas as armas e magias liberadas."
+builder-name: Construtor
+builder-desc: "Caminho do Construtor: obras, vilas e expansão. Todas as armas e magias liberadas."
 alchemist-name: Alquimista
 alchemist-desc: "HP: 28 Mana: 500 Regen 2/s Armas: Machado Armadura: Leve Larga variedade de
   poções e granadas para combos."

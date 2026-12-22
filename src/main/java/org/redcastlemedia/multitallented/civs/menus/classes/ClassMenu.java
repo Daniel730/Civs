@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.redcastlemedia.multitallented.civs.Civs;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.civclass.CivClass;
 import org.redcastlemedia.multitallented.civs.civclass.ClassManager;
 import org.redcastlemedia.multitallented.civs.civclass.ClassType;
@@ -96,6 +97,9 @@ public class ClassMenu extends CustomMenu {
                         "level-up-max")));
                 return cvItem.createItemStack();
             }
+        } else if (("destroy".equals(menuIcon.getKey()) || "change-class".equals(menuIcon.getKey()))
+                && ConfigManager.getInstance().isExternalClassManagement()) {
+            return new ItemStack(Material.AIR);
         } else if ("destroy".equals(menuIcon.getKey()) && civilian.getCivClasses().size() < 2) {
             return new ItemStack(Material.AIR);
         } else if (menuIcon.getKey().startsWith("spell^")) {

@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.redcastlemedia.multitallented.civs.Civs;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.civclass.CivClass;
 import org.redcastlemedia.multitallented.civs.civclass.ClassManager;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
@@ -75,6 +76,12 @@ public class ConfirmationMenu extends CustomMenu {
                 player.closeInventory();
             } else if ("destroy".equals(type)) {
                 if (region == null && town == null) {
+                    if (ConfigManager.getInstance().isExternalClassManagement()) {
+                        player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
+                                "class-managed-externally"));
+                        player.closeInventory();
+                        return true;
+                    }
                     CivClass civClass = (CivClass) MenuManager.getData(civilian.getUuid(), Constants.CLASS);
                     ClassManager.getInstance().deleteClass(civClass);
                     player.closeInventory();
