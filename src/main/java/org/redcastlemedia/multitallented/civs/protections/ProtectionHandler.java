@@ -211,6 +211,10 @@ public class ProtectionHandler implements Listener {
         }
     }
 
+    static boolean requiresShiftForCenterBreak(Player player) {
+        return player != null && player.getGameMode() == GameMode.SURVIVAL && !player.isSneaking();
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         RegionManager regionManager = RegionManager.getInstance();
@@ -240,6 +244,13 @@ public class ProtectionHandler implements Listener {
             }
             RegionType regionType = (RegionType) ItemManager.getInstance().getItemType(region.getType());
             if (Util.equivalentLocations(region.getLocation(), location)) {
+                if (requiresShiftForCenterBreak(event.getPlayer())) {
+                    event.setCancelled(true);
+                    event.getPlayer().sendMessage(Civs.getPrefix()
+                            + "§eEste é o bloco central de §f" + region.getDisplayName(event.getPlayer())
+                            + "§e. Quebrar vai destruir a região! Segure §fShift + quebrar§e para confirmar.");
+                    return;
+                }
                 removeRegionIfNotIndestructible(region, regionType, event);
                 return;
             }
@@ -288,6 +299,21 @@ public class ProtectionHandler implements Listener {
             if (region.getMissingBlocks().isEmpty() && !isNotMember) {
                 player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
                         "broke-own-region").replace("$1", region.getType()));
+                StringBuilder summary = new StringBuilder();
+                for (List<CVItem> reqGroup : missingList) {
+                    if (reqGroup.isEmpty()) {
+                        continue;
+                    }
+                    if (!summary.isEmpty()) {
+                        summary.append(", ");
+                    }
+                    CVItem first = reqGroup.get(0);
+                    summary.append(first.getMat().name()).append(" x").append(first.getQty());
+                }
+                if (!summary.isEmpty()) {
+                    player.sendMessage(Civs.getPrefix()
+                            + "§eBlocos faltando para voltar a funcionar: §f" + summary + "§e.");
+                }
             }
             region.setMissingBlocks(missingList);
         }
