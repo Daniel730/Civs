@@ -239,9 +239,14 @@ public class TownTests extends TestUtil {
         when(block.getLocation()).thenReturn(regionLocation);
         BlockBreakEvent blockBreakEvent = new BlockBreakEvent(block, TestUtil.player);
         CivilianListener civilianListener = new CivilianListener();
-        protectionHandler.onBlockBreak(blockBreakEvent);
-        if (!blockBreakEvent.isCancelled()) {
-            civilianListener.onCivilianBlockBreak(blockBreakEvent);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(blockBreakEvent);
+            if (!blockBreakEvent.isCancelled()) {
+                civilianListener.onCivilianBlockBreak(blockBreakEvent);
+            }
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
         }
         assertNull(regionManager.getRegionAt(regionLocation));
         assertTrue(TownManager.getInstance().getTowns().isEmpty());
@@ -272,9 +277,14 @@ public class TownTests extends TestUtil {
         when(block.getLocation()).thenReturn(regionLocation);
         BlockBreakEvent blockBreakEvent = new BlockBreakEvent(block, TestUtil.player);
         CivilianListener civilianListener = new CivilianListener();
-        protectionHandler.onBlockBreak(blockBreakEvent);
-        if (!blockBreakEvent.isCancelled()) {
-            civilianListener.onCivilianBlockBreak(blockBreakEvent);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(blockBreakEvent);
+            if (!blockBreakEvent.isCancelled()) {
+                civilianListener.onCivilianBlockBreak(blockBreakEvent);
+            }
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
         }
         assertNull(regionManager.getRegionAt(regionLocation));
         assertTrue(TownManager.getInstance().getTowns().isEmpty());
@@ -308,9 +318,14 @@ public class TownTests extends TestUtil {
         when(block.getLocation()).thenReturn(regionLocation);
         BlockBreakEvent blockBreakEvent = new BlockBreakEvent(block, TestUtil.player);
         CivilianListener civilianListener = new CivilianListener();
-        protectionHandler.onBlockBreak(blockBreakEvent);
-        if (!blockBreakEvent.isCancelled()) {
-            civilianListener.onCivilianBlockBreak(blockBreakEvent);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(blockBreakEvent);
+            if (!blockBreakEvent.isCancelled()) {
+                civilianListener.onCivilianBlockBreak(blockBreakEvent);
+            }
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
         }
         assertNull(regionManager.getRegionAt(regionLocation));
         assertTrue(TownManager.getInstance().getTowns().isEmpty());
