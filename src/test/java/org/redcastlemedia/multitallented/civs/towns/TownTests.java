@@ -551,6 +551,50 @@ public class TownTests extends TestUtil {
         assertEquals(550, TownManager.getInstance().getTown("test").getMaxPower());
     }
 
+    @Test
+    public void readyMadeHousesShouldHelpTheTownGrow() {
+        Town town = townThatNeedsPeople(3);
+
+        TownManager.getInstance().placeTown(TestUtil.player, "test", town);
+        assertEquals("hamlet2", TownManager.getInstance().getTown("test").getType());
+
+        town.setExternalResidents(2);
+        TownManager.getInstance().placeTown(TestUtil.player, "test", town);
+
+        Town grown = TownManager.getInstance().getTown("test");
+        assertEquals("tribe", grown.getType());
+        assertEquals(2, grown.getExternalResidents());
+    }
+
+    @Test
+    public void readyMadeHousesShouldNotUseUpHousing() {
+        loadTownTypeHamlet2();
+        Town town = loadTown("test", "hamlet2", new Location(world, 0.5, 0.5, 0.5));
+        town.setExternalResidents(12);
+
+        assertEquals(1, town.getPopulation());
+        assertEquals(13, town.getGrowthPopulation());
+        assertTrue(town.getPopulation() < town.getHousing());
+    }
+
+    private Town townThatNeedsPeople(int people) {
+        loadTownTypeHamlet2();
+        FileConfiguration config = new YamlConfiguration();
+        config.set("name", "Tribe");
+        config.set("type", "town");
+        config.set("build-radius", 25);
+        config.set("child", "hamlet2");
+        config.set("child-population", people);
+        config.set("power", 100);
+        config.set("max-power", 500);
+        ItemManager.getInstance().loadTownType(config, "tribe");
+        addGovernmentType(new Government("DICTATORSHIP", GovernmentType.DICTATORSHIP,
+                new HashSet<>(), null, new ArrayList<>(), true));
+        Town town = loadTown("test", "hamlet2", new Location(world, 0.5, 0.5, 0.5));
+        town.setGovernmentType("DICTATORSHIP");
+        return town;
+    }
+
     public static Town loadTown(String name, String type, Location location) {
         HashMap<UUID, String> owners = new HashMap<>();
         owners.put(TestUtil.player.getUniqueId(), Constants.OWNER);
