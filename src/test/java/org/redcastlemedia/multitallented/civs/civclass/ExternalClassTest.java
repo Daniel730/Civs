@@ -1,6 +1,7 @@
 package org.redcastlemedia.multitallented.civs.civclass;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -9,6 +10,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 
+import org.bukkit.Material;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -103,5 +105,14 @@ public class ExternalClassTest extends TestUtil {
         ClassManager.getInstance().syncExternalClass(player, "builder");
         assertEquals("default", civilian.getTutorialPath());
         assertEquals(1, civilian.getTutorialIndex());
+    }
+
+    @Test
+    public void pathNeverLimitsGear() throws Exception {
+        assertTrue(civilian.getCurrentClass().isItemAllowed(Material.NETHERITE_SWORD));
+        setExternal(false);
+        if (ConfigManager.getInstance().getUseClassesAndSpells()) {
+            assertFalse(civilian.getCurrentClass().isItemAllowed(Material.NETHERITE_SWORD));
+        }
     }
 }
