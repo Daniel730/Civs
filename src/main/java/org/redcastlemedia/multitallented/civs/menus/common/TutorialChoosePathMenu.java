@@ -8,6 +8,7 @@ import org.bukkit.Material;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
 import org.redcastlemedia.multitallented.civs.events.TutorialChooseCompleteEvent;
@@ -20,6 +21,12 @@ import org.redcastlemedia.multitallented.civs.tutorials.TutorialManager;
 
 @CivsMenu(name = "tutorial-choose-path")
 public class TutorialChoosePathMenu extends CustomMenu {
+    @Override
+    public String beforeOpenMenu(Civilian civilian) {
+        // The path is chosen in RPGServer only
+        return ConfigManager.getInstance().isExternalClassManagement() ? "main" : null;
+    }
+
     @Override
     public Map<String, Object> createData(Civilian civilian, Map<String, String> params) {
         HashMap<String, Object> data = new HashMap<>();
