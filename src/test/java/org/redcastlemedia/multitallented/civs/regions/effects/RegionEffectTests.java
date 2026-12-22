@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.*;
+import org.redcastlemedia.multitallented.civs.ItemStackImpl;
 import org.redcastlemedia.multitallented.civs.TestUtil;
 import org.redcastlemedia.multitallented.civs.WorldImpl;
 import org.redcastlemedia.multitallented.civs.events.PlayerInRegionEvent;
@@ -43,6 +44,8 @@ public class RegionEffectTests extends TestUtil {
     public void setup() {
         RegionManager.getInstance().reload();
         TownManager.getInstance().reload();
+        // Each new WarehouseEffect stays registered, and it can't scan the test world for chests
+        RegionManager.getInstance().addRegionCreatedListener(WarehouseEffect.KEY, region -> { });
         TownTests.loadTownTypeHamlet2();
         this.townLocation = new Location(Bukkit.getWorld("world"), 0, 0, 0);
         this.town = new Town("Hamlet1", "hamlet2", townLocation, new HashMap<>(),
@@ -151,6 +154,110 @@ public class RegionEffectTests extends TestUtil {
         RegionTickEvent regionTickEvent = new RegionTickEvent(warehouse, warehouseType, false, false);
         warehouseEffect.onCustomEvent(regionTickEvent);
         assertEquals(Material.IRON_PICKAXE, regionInventory.getItem(0).getType());
+    }
+
+    @Test
+    public void warehouseShouldDeliverTheRealItem() {
+        TestUtil.world.setChunkLoaded(false);
+        RegionsTests.loadRegionTypeCobble3();
+        RegionType warehouseType = (RegionType) ItemManager.getInstance().getItemType("warehouse");
+        Region cobbleRegion = RegionsTests.createNewRegion("cobble",
+                new Location(Bukkit.getWorld("world"), 2, 50, 0));
+        cobbleRegion.getFailingUpkeeps().add(0);
+        Region warehouse = RegionsTests.createNewRegion("warehouse",
+                new Location(Bukkit.getWorld("world"), 3, 90, 0));
+
+        WarehouseEffect warehouseEffect = new WarehouseEffect();
+        CVInventory shelf = UnloadedInventoryHandler.getInstance().getChestInventory(TestUtil.blockUnique3.getLocation());
+        clear(shelf);
+        shelf.setItem(0, new WornItem(100));
+        warehouseEffect.putInventoryLocation(warehouse, shelf);
+        HashMap<String, CVInventory> chestMap = new HashMap<>();
+        chestMap.put(Region.locationToString(TestUtil.blockUnique3.getLocation()), shelf);
+        warehouseEffect.availableItems.put(warehouse, chestMap);
+        TownTests.loadTown("test", "metropolis", new Location(Bukkit.getWorld("world"), 2, 75, 0));
+        CVInventory destination = UnloadedInventoryHandler.getInstance().getChestInventory(cobbleRegion.getLocation());
+        clear(destination);
+
+        warehouseEffect.onCustomEvent(new RegionTickEvent(warehouse, warehouseType, false, false));
+
+        assertEquals("only one pickaxe may exist", 1, countPickaxes(shelf) + countPickaxes(destination));
+        assertEquals(100, destination.getItem(0).getDurability());
+    }
+
+    @Test
+    public void warehouseShouldTidyTheRealItems() {
+        TestUtil.world.setChunkLoaded(false);
+        RegionType warehouseType = (RegionType) ItemManager.getInstance().getItemType("warehouse");
+        Region warehouse = RegionsTests.createNewRegion("warehouse", TestUtil.blockUnique2.getLocation());
+        CVInventory central = UnloadedInventoryHandler.getInstance().getChestInventory(warehouse.getLocation());
+        clear(central);
+        for (int i = 0; i < 10; i++) {
+            central.setItem(i, new WornItem(i + 1));
+        }
+        CVInventory shelf = UnloadedInventoryHandler.getInstance().getChestInventory(TestUtil.blockUnique3.getLocation());
+        clear(shelf);
+        // Only four free slots, so six pickaxes have to stay behind
+        for (int i = 4; i < shelf.getSize(); i++) {
+            shelf.setItem(i, new ItemStackImpl(Material.COBBLESTONE, 64));
+        }
+        WarehouseEffect warehouseEffect = new WarehouseEffect();
+        warehouseEffect.putInventoryLocation(warehouse, central);
+        warehouseEffect.putInventoryLocation(warehouse, shelf);
+        warehouseEffect.availableItems.put(warehouse, new HashMap<>());
+        TownTests.loadTown("test", "metropolis", new Location(Bukkit.getWorld("world"), 2, 75, 0));
+
+        warehouseEffect.onCustomEvent(new RegionTickEvent(warehouse, warehouseType, false, false));
+
+        assertEquals(6, countPickaxes(central));
+        assertEquals(4, countPickaxes(shelf));
+        int wear = 0;
+        for (CVInventory inventory : new CVInventory[] {central, shelf}) {
+            for (ItemStack itemStack : inventory.getContents()) {
+                if (itemStack != null && itemStack.getType() == Material.IRON_PICKAXE) {
+                    wear += itemStack.getDurability();
+                }
+            }
+        }
+        assertEquals("every pickaxe keeps its own wear", 55, wear);
+    }
+
+    private static void clear(CVInventory inventory) {
+        for (int i = 0; i < inventory.getSize(); i++) {
+            inventory.setItem(i, null);
+        }
+    }
+
+    private static int countPickaxes(CVInventory inventory) {
+        int count = 0;
+        for (ItemStack itemStack : inventory.getContents()) {
+            if (itemStack != null && itemStack.getType() == Material.IRON_PICKAXE) {
+                count += itemStack.getAmount();
+            }
+        }
+        return count;
+    }
+
+    /** The shared ItemMetaImpl ignores damage, so this stack remembers it by itself. */
+    private static class WornItem extends ItemStackImpl {
+        private final short wear;
+
+        WornItem(int wear) {
+            super(Material.IRON_PICKAXE, 1);
+            this.wear = (short) wear;
+        }
+
+        @Override
+        public short getDurability() {
+            return wear;
+        }
+
+        @Override
+        public ItemStackImpl clone() {
+            WornItem copy = new WornItem(wear);
+            copy.setAmount(getAmount());
+            return copy;
+        }
     }
 
     @Test

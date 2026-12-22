@@ -295,28 +295,24 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
             while (currentChestFirstEmpty > -1 && i < 40) {
                 //Are we done moving things out of the chest?
                 ItemStack[] contents = inventory.getContents();
-                ItemStack is = null;
-                for (int k = contents.length; k > 0; k--) {
-                    if (contents[k-1] != null && contents[k-1].getType() != Material.AIR) {
-                        is = contents[k-1];
-                        break;
-                    }
+                int slot = contents.length - 1;
+                while (slot > -1 && (contents[slot] == null || contents[slot].getType() == Material.AIR)) {
+                    slot--;
                 }
-                if (is == null) {
+                if (slot < 0) {
                     return;
                 }
 
-                //Move the items
-                CVItem item = CVItem.createFromItemStack(is);
-                List<CVItem> tempList = new ArrayList<>();
-                tempList.add(item);
-                List<List<CVItem>> temptemp = new ArrayList<>();
-                temptemp.add(tempList);
-                Util.removeItems(temptemp, inventory);
+                //Move the real stack, so enchantments, wear and contents go along with it
+                ItemStack is = contents[slot].clone();
+                inventory.setItem(slot, null);
                 refreshChest(r, l);
-                ArrayList<ItemStack> remainingItems = Util.addItems(temptemp, inventoryLocation);
+                Map<Integer, ItemStack> remainingItems = inventoryLocation.addItem(is);
                 refreshChest(r, inventoryLocation.getLocation());
-                inventory.addItem(remainingItems.toArray(new ItemStack[0]));
+                if (!remainingItems.isEmpty()) {
+                    inventory.setItem(slot, remainingItems.values().iterator().next());
+                    break;
+                }
                 currentChestFirstEmpty = inventoryLocation.firstEmpty();
                 i++;
             }
@@ -380,7 +376,7 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
                                     itemsToMove.put(inv, new HashMap<>());
                                 }
 
-                                ItemStack nIS = CVItem.createFromItemStack(is).createItemStack();
+                                ItemStack nIS = is.clone();
                                 if (orReq.getQty() > is.getAmount()) {
                                     orReq.setQty(orReq.getQty() - is.getAmount());
                                     itemsToMove.get(inv).put(i, nIS);
@@ -419,12 +415,13 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
         for (CVInventory inventoryLocation : itemsToMove.keySet()) {
             for (Integer i : itemsToMove.get(inventoryLocation).keySet()) {
                 ItemStack moveMe = itemsToMove.get(inventoryLocation).get(i);
-                inventoryLocation.removeItem(moveMe);
+                if (!moveStack(inventoryLocation, destinationInventory, moveMe)) {
+                    continue;
+                }
                 refreshChest(region, inventoryLocation.getLocation());
                 if (ConfigManager.getInstance().isDebugLog()) {
                     DebugLogger.inventoryModifications++;
                 }
-                destinationInventory.addItem(moveMe);
                 RegionManager.getInstance().removeCheckedRegion(destination);
                 for (Integer failingUpkeepIndex : new HashSet<>(destination.getFailingUpkeeps())) {
                     if (destination.hasUpkeepItems(failingUpkeepIndex, true)) {
@@ -438,6 +435,28 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
                 }
             }
         }
+    }
+
+    /**
+     * Adds to the destination only what really left the source, and puts back what didn't fit.
+     */
+    private boolean moveStack(CVInventory source, CVInventory destination, ItemStack itemStack) {
+        if (destination.firstEmpty() < 0 || !source.isValid()) {
+            return false;
+        }
+        int amount = itemStack.getAmount();
+        for (ItemStack notFound : source.removeItem(itemStack.clone()).values()) {
+            amount -= notFound.getAmount();
+        }
+        if (amount < 1) {
+            return false;
+        }
+        ItemStack moved = itemStack.clone();
+        moved.setAmount(amount);
+        for (ItemStack leftover : destination.addItem(moved).values()) {
+            source.addItem(leftover);
+        }
+        return true;
     }
 
     private List<List<CVItem>> cloneLists(List<List<CVItem>> input) {
