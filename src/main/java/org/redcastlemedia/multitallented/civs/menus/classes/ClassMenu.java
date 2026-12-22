@@ -97,8 +97,7 @@ public class ClassMenu extends CustomMenu {
                         "level-up-max")));
                 return cvItem.createItemStack();
             }
-        } else if (("destroy".equals(menuIcon.getKey()) || "change-class".equals(menuIcon.getKey())
-                || "allowed-items".equals(menuIcon.getKey()))
+        } else if (("destroy".equals(menuIcon.getKey()) || "change-class".equals(menuIcon.getKey()))
                 && ConfigManager.getInstance().isExternalClassManagement()) {
             return new ItemStack(Material.AIR);
         } else if ("destroy".equals(menuIcon.getKey()) && civilian.getCivClasses().size() < 2) {

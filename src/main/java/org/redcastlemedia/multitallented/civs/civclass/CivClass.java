@@ -94,9 +94,7 @@ public class CivClass {
     }
 
     private int getAllowedLevel(String key) {
-        // With RPGServer in charge the class is just the path: it never limits gear, enchantments or potions
-        if (!ConfigManager.getInstance().getUseClassesAndSpells()
-                || ConfigManager.getInstance().isExternalClassManagement()) {
+        if (!ConfigManager.getInstance().getUseClassesAndSpells()) {
             return 999999;
         }
         ClassType classType = (ClassType) ItemManager.getInstance().getItemType(type);
