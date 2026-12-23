@@ -1,6 +1,8 @@
 package org.redcastlemedia.multitallented.civs.regions;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.util.List;
 
@@ -21,6 +23,13 @@ public class RegionUpkeepNotifierTests {
     public void itemsAreNamedByThePlayersOwnGame() {
         Component message = RegionUpkeepNotifier.withItemNames("Coloque $2", List.of("STONE_AXE", "WHEAT"));
         assertEquals(List.of("item.minecraft.stone_axe", "item.minecraft.wheat"), translated(message));
+    }
+
+    @Test
+    public void aFarmThatWorksWithOneOfItsToolsIsNotStuck() {
+        assertFalse(RegionUpkeepNotifier.isStuck(3, 4));
+        assertTrue(RegionUpkeepNotifier.isStuck(4, 4));
+        assertFalse(RegionUpkeepNotifier.isStuck(0, 0));
     }
 
     private static List<String> translated(Component component) {

@@ -43,8 +43,9 @@ external-class-management: true
 # composed = RPGServer owns the unified ActionBar (Civs sends nothing) — optional experiment
 # Options: auto | actionbar | bossbar | when-needed | composed | off
 mana-hud: bossbar
-# Chat tip when a farm/region upkeep is stuck (missing hoe/seeds or full output chest)
-region-upkeep-chat-tips: true
+# Chat tips about what a village needs: stopped farms, low power, no free housing, votes.
+# Off by default: the "Avisos" tab of the RPGServer hub (/avisos) lists all of them.
+region-upkeep-chat-tips: false
 region-upkeep-tip-cooldown-seconds: 300
 #turns off exp chat notifications for skills
 no-exp-chat-messages: false
