@@ -353,7 +353,7 @@ public class ProtectionHandler implements Listener {
                 (Civs.perm != null && Civs.perm.has(event.getPlayer(), Constants.ADMIN_PERMISSION))) {
             Region region = RegionManager.getInstance().getRegionAt(event.getBlockPlaced().getLocation());
             if (region != null) {
-                removeBlockFromMissingBlocks(region, event.getBlockPlaced().getType());
+                removeBlockFromMissingBlocks(region, event.getBlockPlaced().getType(), event.getPlayer());
             }
             return;
         }
@@ -368,35 +368,61 @@ public class ProtectionHandler implements Listener {
         } else {
             Region region = RegionManager.getInstance().getRegionAt(event.getBlockPlaced().getLocation());
             if (region != null) {
-                removeBlockFromMissingBlocks(region, event.getBlockPlaced().getType());
+                removeBlockFromMissingBlocks(region, event.getBlockPlaced().getType(), event.getPlayer());
             }
         }
     }
 
-    protected void removeBlockFromMissingBlocks(Region region, Material type) {
-        int index1 = -1;
-        int index2 = -1;
-        for (int i = 0; i < region.getMissingBlocks().size(); i++) {
-            for (int j = 0; j < region.getMissingBlocks().get(i).size(); j++) {
-                Material currentMat = region.getMissingBlocks().get(i).get(j).getMat();
-                if (currentMat == type) {
-                    index1 = i;
-                    if (region.getMissingBlocks().get(i).size() != 1) {
-                        index2 = j;
+    static boolean applyPlacedBlockToMissingBlocks(List<List<CVItem>> missingBlocks, Material type) {
+        if (missingBlocks == null || missingBlocks.isEmpty() || type == null) {
+            return false;
+        }
+        Material itemMat = MenuUtil.toItemMaterial(type);
+        for (int i = 0; i < missingBlocks.size(); i++) {
+            List<CVItem> group = missingBlocks.get(i);
+            for (CVItem cvItem : group) {
+                if (cvItem.getMat() == type || cvItem.getMat() == itemMat) {
+                    int qty = cvItem.getQty();
+                    if (qty <= 1) {
+                        missingBlocks.remove(i);
+                    } else {
+                        for (CVItem item : group) {
+                            item.setQty(item.getQty() - 1);
+                        }
                     }
-                    break;
+                    return true;
                 }
             }
         }
-        if (index1 != -1) {
-            if (index2 != -1) {
-                region.getMissingBlocks().get(index1).remove(index2);
-                if (region.getMissingBlocks().get(index1).isEmpty()) {
-                    region.getMissingBlocks().remove(index1);
-                }
-            } else {
-                region.getMissingBlocks().remove(index1);
+        return false;
+    }
+
+    protected void removeBlockFromMissingBlocks(Region region, Material type) {
+        removeBlockFromMissingBlocks(region, type, null);
+    }
+
+    protected void removeBlockFromMissingBlocks(Region region, Material type, Player player) {
+        boolean hadMissing = !region.getMissingBlocks().isEmpty();
+        applyPlacedBlockToMissingBlocks(region.getMissingBlocks(), type);
+        if (hadMissing && region.getMissingBlocks().isEmpty()) {
+            if (player != null) {
+                player.sendMessage(Civs.getPrefix() + "§a" + region.getDisplayName(player)
+                        + " restaurada e funcionando novamente!");
             }
+        } else if (hadMissing && !region.getMissingBlocks().isEmpty() && Civs.getInstance() != null) {
+            Bukkit.getScheduler().runTask(Civs.getInstance(), () -> {
+                Location loc = region.getLocation();
+                if (loc != null && loc.getWorld() != null && Util.isChunkLoadedAt(loc)) {
+                    RegionBlockCheckResponse check = region.hasRequiredBlocks();
+                    if (check.getMissingItems() == null || check.getMissingItems().isEmpty()) {
+                        region.getMissingBlocks().clear();
+                        if (player != null && player.isOnline()) {
+                            player.sendMessage(Civs.getPrefix() + "§a" + region.getDisplayName(player)
+                                    + " restaurada e funcionando novamente!");
+                        }
+                    }
+                }
+            });
         }
     }
 
