@@ -27,10 +27,11 @@ public final class RegionUpkeepNotifier {
     }
 
     public static void maybeNotifyOwners(Region region) {
-        if (region == null || region.getFailingUpkeeps().isEmpty()) {
+        if (region == null || !ConfigManager.getInstance().isRegionUpkeepChatTips()) {
             return;
         }
-        if (!ConfigManager.getInstance().isRegionUpkeepChatTips()) {
+        RegionType regionType = (RegionType) ItemManager.getInstance().getItemType(region.getType());
+        if (!isStuck(region.getFailingUpkeeps().size(), regionType == null ? 0 : regionType.getUpkeeps().size())) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -41,7 +42,6 @@ public final class RegionUpkeepNotifier {
             return;
         }
 
-        RegionType regionType = (RegionType) ItemManager.getInstance().getItemType(region.getType());
         List<String> missing = RegionChestUtil.summarizeMissingUpkeepMaterials(region, regionType);
         boolean outputFull = missing.isEmpty();
 
@@ -68,6 +68,11 @@ public final class RegionUpkeepNotifier {
         if (sent) {
             LAST_NOTIFY_MS.put(key, now);
         }
+    }
+
+    /** Most farms have one upkeep per tool and need only one of them, so one that fails does not stop the region. */
+    static boolean isStuck(int failingUpkeeps, int upkeeps) {
+        return failingUpkeeps > 0 && failingUpkeeps >= upkeeps;
     }
 
     /** Puts the items where "$2" is, with the name each player's own game gives them. */

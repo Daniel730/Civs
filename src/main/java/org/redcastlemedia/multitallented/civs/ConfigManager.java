@@ -440,7 +440,7 @@ public class ConfigManager {
             shieldFeedbackSound = config.getBoolean("shield-feedback-sound", true);
             hovelBankActionBar = config.getBoolean("hovel-bank-action-bar", true);
             manaHudMode = ManaHudMode.fromConfig(config.getString("mana-hud", "auto"));
-            regionUpkeepChatTips = config.getBoolean("region-upkeep-chat-tips", true);
+            regionUpkeepChatTips = config.getBoolean("region-upkeep-chat-tips", false);
             regionUpkeepTipCooldownSeconds = Math.max(30,
                     config.getInt("region-upkeep-tip-cooldown-seconds", 300));
             turretFireParticles = config.getBoolean("turret-fire-particles", true);
@@ -750,7 +750,7 @@ public class ConfigManager {
         shieldFeedbackSound = true;
         hovelBankActionBar = true;
         manaHudMode = ManaHudMode.AUTO;
-        regionUpkeepChatTips = true;
+        regionUpkeepChatTips = false;
         regionUpkeepTipCooldownSeconds = 300;
         turretFireParticles = true;
         customMobSpawnParticles = true;
