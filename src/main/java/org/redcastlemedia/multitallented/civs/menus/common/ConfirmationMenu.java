@@ -15,6 +15,7 @@ import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianListener;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
 import org.redcastlemedia.multitallented.civs.events.PlayerLeaveTownEvent;
+import org.redcastlemedia.multitallented.civs.items.BlueprintStorage;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
@@ -31,6 +32,9 @@ import org.redcastlemedia.multitallented.civs.towns.TownManager;
 import org.redcastlemedia.multitallented.civs.tutorials.TutorialManager;
 import org.redcastlemedia.multitallented.civs.util.Constants;
 import org.redcastlemedia.multitallented.civs.util.Util;
+
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 @CivsMenu(name = "confirmation")
 @SuppressWarnings("unused")
@@ -153,6 +157,12 @@ public class ConfirmationMenu extends CustomMenu {
         return false;
     }
 
+    /** Tells, with a link, about the store that opens anywhere, so blueprints need not fill the inventory. */
+    private static void sendStoreHint(Player player, String key, String command) {
+        player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(
+                LocaleManager.getInstance().getTranslation(player, key)).clickEvent(ClickEvent.runCommand(command)));
+    }
+
     private void buyItem(CivItem civItem, Player player, Civilian civilian) {
         LocaleManager localeManager = LocaleManager.getInstance();
         if (!SkillManager.getInstance().isShopItemAvailable(civilian, civItem)) {
@@ -186,13 +196,10 @@ public class ConfirmationMenu extends CustomMenu {
 
         if (player.getInventory().firstEmpty() != -1) {
             player.getInventory().addItem(civItem.createItemStack(player));
+            sendStoreHint(player, "blueprint-store-hint", "/cv blueprints store");
         } else {
-            if (civilian.getStashItems().containsKey(civItem.getProcessedName())) {
-                civilian.getStashItems().put(civItem.getProcessedName(),
-                        civItem.getQty() + civilian.getStashItems().get(civItem.getProcessedName()));
-            } else {
-                civilian.getStashItems().put(civItem.getProcessedName(), civItem.getQty());
-            }
+            BlueprintStorage.add(civilian, civItem.getProcessedName(), civItem.getQty());
+            sendStoreHint(player, "blueprint-went-to-store", "/cv blueprints");
         }
         TutorialManager.getInstance().completeStep(civilian, TutorialManager.TutorialType.BUY, civItem.getProcessedName());
         CivilianManager.getInstance().saveCivilian(civilian);

@@ -495,7 +495,7 @@ public class DeathListener implements Listener {
 
         ArrayList<ItemStack> removeMe = new ArrayList<>();
         for (ItemStack is : event.getDrops()) {
-            if (CivilianListener.checkDroppedItem(is, player)) {
+            if (CivilianListener.storeOnDeath(is, player)) {
                 removeMe.add(is);
             }
         }

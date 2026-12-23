@@ -9,15 +9,18 @@ import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
+import org.redcastlemedia.multitallented.civs.items.BlueprintStorage;
 import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
+import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.menus.CivsMenu;
 import org.redcastlemedia.multitallented.civs.menus.CustomMenu;
 import org.redcastlemedia.multitallented.civs.menus.MenuIcon;
@@ -26,6 +29,7 @@ import org.redcastlemedia.multitallented.civs.util.Constants;
 
 @CivsMenu(name = "blueprints") @SuppressWarnings("unused")
 public class BlueprintsMenu extends CustomMenu {
+    private static final String STORE_ALL = "store-all";
 
     @Override
     public Map<String, Object> createData(Civilian civilian, Map<String, String> params) {
@@ -109,6 +113,9 @@ public class BlueprintsMenu extends CustomMenu {
                 continue;
             }
             CivItem civItem = CivItem.getFromItemStack(is);
+            if (civItem == null) {
+                continue;
+            }
             String name = civItem.getProcessedName();
             if (itemsInView.containsKey(name)) {
                 addItemFromItemsInView(itemsInView, name, is, stashItems);
@@ -167,7 +174,8 @@ public class BlueprintsMenu extends CustomMenu {
                 return new ItemStack(Material.AIR);
             }
             ItemStack itemStack = civItem.createItemStack(player);
-            int amount = civilian.getStashItems().get(currentStashItemName);
+            // what does not fit in one slot stays in the store and shows up as the player takes these out
+            int amount = Math.min(civilian.getStashItems().get(currentStashItemName), itemStack.getMaxStackSize());
             itemStack.setAmount(amount);
             Map<String, Integer> itemsInView = (Map<String, Integer>) MenuManager.getData(civilian.getUuid(), Constants.ITEMS_IN_VIEW);
             if (itemsInView == null) {
@@ -210,8 +218,28 @@ public class BlueprintsMenu extends CustomMenu {
 
     @Override
     public void onInventoryClick(InventoryClickEvent event) {
-        if (!event.isCancelled() && event.getCurrentItem() != null && !CVItem.isCivsItem(event.getCurrentItem())) {
+        ItemStack clicked = event.getCurrentItem();
+        // these bring an item in without clicking on it, and only blueprints survive in the store
+        boolean swap = event.getClick() == ClickType.NUMBER_KEY || event.getClick() == ClickType.SWAP_OFFHAND;
+        if (!event.isCancelled() && (swap || clicked != null && clicked.getType() != Material.AIR
+                && !BlueprintStorage.isBlueprint(clicked))) {
             event.setCancelled(true);
         }
+        if (swap || clicked == null || clicked.getType() == Material.AIR || !(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        Civilian civilian = CivilianManager.getInstance().getCivilian(player.getUniqueId());
+        if (event.getClickedInventory() == event.getView().getTopInventory()
+                && getActions(civilian, clicked).contains(STORE_ALL)) {
+            storeAll(player);
+            MenuManager.getInstance().refreshMenu(civilian);
+        }
+    }
+
+    /** Puts every blueprint the player carries in the store and tells them how many. */
+    public static void storeAll(Player player) {
+        int stored = BlueprintStorage.storeAll(player);
+        player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
+                stored > 0 ? "blueprints-stored" : "blueprints-none-carried").replace("$1", stored + ""));
     }
 }

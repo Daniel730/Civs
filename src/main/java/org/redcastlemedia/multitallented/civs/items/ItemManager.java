@@ -286,7 +286,7 @@ public class ItemManager {
                     civilian.getCountNonStashItems(civItem.getProcessedName());
             if (civItem.getCivMax() < count) {
                 int diff = count - civItem.getCivMax();
-                if (civilian.getStashItems().get(stashItem.getKey()) >= diff) {
+                if (stashItem.getValue() <= diff) {
                     civilian.getStashItems().remove(stashItem.getKey());
                 }
                 else {

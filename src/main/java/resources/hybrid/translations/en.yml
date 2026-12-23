@@ -1148,3 +1148,9 @@ wild_jump-name: "Wild Jump"
 wild_jump-desc: "Mana: 10 Cooldown: 10s\nLeap in a random direction with a random velocity."
 residence-limit-reached: It`s not possible to join town $1. Maximal limit of towns, you can be resident of, has been reached.
 government-type: Government Type
+blueprints-store-all: "Store all blueprints"
+blueprints-store-all-desc: "Puts every blueprint you carry in here. This store is yours alone and opens anywhere."
+blueprints-stored: "$1 blueprint(s) stored. Open them anywhere with /cv blueprints"
+blueprints-none-carried: "You are not carrying any blueprints"
+blueprint-store-hint: "§7Not building it now? §b§n[Store it]"
+blueprint-went-to-store: "§7Your inventory is full, so it went to your blueprint store. §b§n[Open]"
