@@ -22,6 +22,8 @@ public class SkillTests extends TestUtil {
 
     @Before
     public void setup() {
+        // Other test classes empty the manager, and then every getCivilian returns a new one.
+        CivilianManager.getInstance().createDefaultCivilian(TestUtil.player);
         civilian = CivilianManager.getInstance().getCivilian(TestUtil.player.getUniqueId());
         String skillName = CivSkills.CRAFTING.name().toLowerCase();
         skill = new Skill(skillName);
