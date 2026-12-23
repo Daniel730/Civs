@@ -846,8 +846,21 @@ public class Region {
         ItemManager itemManager = ItemManager.getInstance();
         RegionType regionType = (RegionType) itemManager.getItemType(getType());
 
-        if (regionType.getUpkeeps().isEmpty() || !missingBlocks.isEmpty()) {
+        if (regionType.getUpkeeps().isEmpty()) {
             return false;
+        }
+        if (!missingBlocks.isEmpty()) {
+            Location loc = getLocation();
+            if ((checkTick || shouldTick()) && loc != null && loc.getWorld() != null && Util.isChunkLoadedAt(loc)) {
+                RegionBlockCheckResponse check = hasRequiredBlocks();
+                if (check.getMissingItems() == null || check.getMissingItems().isEmpty()) {
+                    missingBlocks.clear();
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
         }
         if (checkTick) {
             boolean shouldTick = shouldTick();
