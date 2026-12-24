@@ -1,7 +1,6 @@
 package org.redcastlemedia.multitallented.civs.items;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -121,7 +120,11 @@ public class CVInventory {
             return new HashMap<>();
         }
         HashMap<Integer, ItemStack> returnItems = new HashMap<>();
-        ArrayList<ItemStack> itemStacks = new ArrayList<>(Arrays.asList(itemStackParams));
+        // Copies: this only checks, so the caller's stacks must keep their amounts
+        ArrayList<ItemStack> itemStacks = new ArrayList<>();
+        for (ItemStack itemStack : itemStackParams) {
+            itemStacks.add(itemStack.clone());
+        }
         Map<Integer, ItemStack> contentsToModify;
         contentsToModify = new HashMap<>();
         for (int i = 0; i < this.inventory.getSize(); i++) {
@@ -154,25 +157,27 @@ public class CVInventory {
 
     private boolean adjustItemToAdd(ArrayList<ItemStack> itemStacks,
                                     Map<Integer, ItemStack> contentsToModify, int i) {
-        boolean itemAdded = false;
         ItemStack currentStack = itemStacks.get(0);
-        if (!contentsToModify.containsKey(i)) {
+        ItemStack slot = contentsToModify.get(i);
+        if (slot == null) {
             contentsToModify.put(i, currentStack);
             itemStacks.remove(0);
-            itemAdded = true;
-        } else if (contentsToModify.get(i).isSimilar(currentStack)) {
-            if (contentsToModify.get(i).getAmount() + currentStack.getAmount() < currentStack.getMaxStackSize()) {
-                contentsToModify.get(i).setAmount(contentsToModify.get(i).getAmount() + currentStack.getAmount());
-                itemStacks.remove(0);
-                itemAdded = true;
-            } else if (contentsToModify.get(i).getMaxStackSize() < contentsToModify.get(i).getAmount() + currentStack.getAmount()) {
-                int difference = currentStack.getMaxStackSize() - contentsToModify.get(i).getAmount();
-                contentsToModify.get(i).setAmount(currentStack.getMaxStackSize());
-                currentStack.setAmount(currentStack.getAmount() - difference);
-
-            }
+            return true;
         }
-        return itemAdded;
+        if (!slot.isSimilar(currentStack)) {
+            return false;
+        }
+        int moved = Math.min(slot.getMaxStackSize() - slot.getAmount(), currentStack.getAmount());
+        if (moved < 1) {
+            return false;
+        }
+        slot.setAmount(slot.getAmount() + moved);
+        if (moved == currentStack.getAmount()) {
+            itemStacks.remove(0);
+            return true;
+        }
+        currentStack.setAmount(currentStack.getAmount() - moved);
+        return false;
     }
 
     public Map<Integer, ItemStack> removeItem(ItemStack... itemStackParams) {

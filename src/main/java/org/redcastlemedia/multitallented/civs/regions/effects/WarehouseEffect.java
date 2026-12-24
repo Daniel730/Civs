@@ -195,7 +195,7 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
             List<List<CVItem>> missingItems = getMissingItems(regionType, re.getFailingUpkeeps());
 
             if (!missingItems.isEmpty()) {
-                moveNeededItems(r, re, missingItems);
+                moveNeededItems(r, re, missingItems, regionType.getPeriod());
             }
         }
 
@@ -329,96 +329,84 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
         return tempList;
     }
 
-    private HashSet<HashSet<CVItem>> convertToHashSet(List<List<CVItem>> input) {
-        HashSet<HashSet<CVItem>> returnMe = new HashSet<>();
-        for (List<CVItem> reqs : input) {
-            HashSet<CVItem> tempSet = new HashSet<>();
-            for (CVItem item : reqs) {
-                tempSet.add(item.clone());
-            }
-            returnMe.add(tempSet);
-        }
-        return returnMe;
-    }
-
-    private void moveNeededItems(Region region, Region destination, List<List<CVItem>> neededItems) {
+    /** Brings what is short in the destination, enough to keep it going until the next deliveries. */
+    private void moveNeededItems(Region region, Region destination, List<List<CVItem>> neededItems, long period) {
         if (!availableItems.containsKey(region)) {
             return;
         }
         CVInventory destinationInventory = UnloadedInventoryHandler.getInstance().getChestInventory(destination.getLocation());
-
-        int size = destinationInventory.getSize();
-        int firstEmpty = destinationInventory.firstEmpty();
-        if (destinationInventory == null || destinationInventory.firstEmpty() < 0 ||
-                destinationInventory.firstEmpty() > destinationInventory.getSize() - 4) {
+        if (destinationInventory == null) {
             return;
         }
+        int firstEmpty = destinationInventory.firstEmpty();
+        if (firstEmpty < 0 || firstEmpty > destinationInventory.getSize() - 4) {
+            return;
+        }
+        availableItems.get(region).values().removeIf(Util::isChestEmpty);
 
-        HashMap<CVInventory, HashMap<Integer, ItemStack>> itemsToMove = new HashMap<>();
-
-        HashSet<String> removeTheseChests = new HashSet<>();
-        HashSet<HashSet<CVItem>> req = convertToHashSet(neededItems);
-        try {
-            nextItem: for (String locationString : availableItems.get(region).keySet()) {
-                CVInventory inv = availableItems.get(region).get(locationString);
-                if (Util.isChestEmpty(inv)) {
-                    removeTheseChests.add(locationString);
-                    continue;
+        for (List<CVItem> group : neededItems) {
+            CVItem chosen = null;
+            int available = 0;
+            for (CVItem option : group) {
+                int found = 0;
+                for (CVInventory shelf : availableItems.get(region).values()) {
+                    found += count(shelf, option);
                 }
-                int i = 0;
-                for (ItemStack is : inv.getContents()) {
-                    for (HashSet<CVItem> orReqs : new HashSet<>(req)) {
-                        for (CVItem orReq : new HashSet<>(orReqs)) {
-                            if (is != null && is.getType() != Material.AIR &&
-                                    orReq.equivalentItem(is, orReq.getDisplayName() != null)) {
-
-                                if (!itemsToMove.containsKey(inv)) {
-                                    itemsToMove.put(inv, new HashMap<>());
-                                }
-
-                                ItemStack nIS = is.clone();
-                                if (orReq.getQty() > is.getAmount()) {
-                                    orReq.setQty(orReq.getQty() - is.getAmount());
-                                    itemsToMove.get(inv).put(i, nIS);
-                                } else {
-                                    if (orReq.getQty() < is.getAmount()) {
-                                        nIS.setAmount(is.getAmount() - orReq.getQty());
-                                    }
-                                    itemsToMove.get(inv).put(i, nIS);
-
-                                    orReqs.remove(orReq);
-                                    if (orReqs.isEmpty()) {
-                                        req.remove(orReqs);
-                                    }
-                                }
-                                continue nextItem;
-                            }
-                            i++;
-                        }
-                    }
+                int missing = option.getQty() - count(destinationInventory, option);
+                if (found > 0 && missing <= found) {
+                    chosen = option;
+                    break;
+                }
+                if (found > available) {
+                    chosen = option;
+                    available = found;
                 }
             }
-        } catch (Exception e) {
-            Civs.logger.warning("error moving items from warehouse");
+            if (chosen != null && !moveItem(region, destination, destinationInventory, chosen,
+                    chosen.getQty() * cyclesToStock(period) - count(destinationInventory, chosen))) {
+                return;
+            }
         }
-        for (String locationString : removeTheseChests) {
-            availableItems.get(region).remove(locationString);
-        }
-
-
-        moveItemsFromWarehouseToRegion(region, destination, destinationInventory, itemsToMove);
     }
 
-    private void moveItemsFromWarehouseToRegion(Region region, Region destination,
-                                                CVInventory destinationInventory,
-                                                HashMap<CVInventory, HashMap<Integer, ItemStack>> itemsToMove) {
-        for (CVInventory inventoryLocation : itemsToMove.keySet()) {
-            for (Integer i : itemsToMove.get(inventoryLocation).keySet()) {
-                ItemStack moveMe = itemsToMove.get(inventoryLocation).get(i);
-                if (!moveStack(inventoryLocation, destinationInventory, moveMe)) {
+    /** Two deliveries' worth, as they come once a minute at most, and never less than two cycles. */
+    static int cyclesToStock(long period) {
+        return period < 1 ? 2 : (int) Math.max(2, Math.ceilDiv(120, period));
+    }
+
+    private static int count(CVInventory inventory, CVItem wanted) {
+        int count = 0;
+        for (ItemStack itemStack : inventory.getContents()) {
+            if (matches(itemStack, wanted)) {
+                count += itemStack.getAmount();
+            }
+        }
+        return count;
+    }
+
+    private static boolean matches(ItemStack itemStack, CVItem wanted) {
+        return itemStack != null && itemStack.getType() != Material.AIR &&
+                wanted.equivalentItem(itemStack, wanted.getDisplayName() != null);
+    }
+
+    /** False when the destination has no room left. */
+    private boolean moveItem(Region region, Region destination, CVInventory destinationInventory,
+                             CVItem wanted, int amount) {
+        for (CVInventory shelf : new ArrayList<>(availableItems.get(region).values())) {
+            for (ItemStack itemStack : shelf.getContents()) {
+                if (amount < 1) {
+                    return true;
+                }
+                if (!matches(itemStack, wanted)) {
                     continue;
                 }
-                refreshChest(region, inventoryLocation.getLocation());
+                ItemStack moveMe = itemStack.clone();
+                moveMe.setAmount(Math.min(amount, itemStack.getAmount()));
+                amount -= moveMe.getAmount();
+                if (!moveStack(shelf, destinationInventory, moveMe)) {
+                    continue;
+                }
+                refreshChest(region, shelf.getLocation());
                 if (ConfigManager.getInstance().isDebugLog()) {
                     DebugLogger.inventoryModifications++;
                 }
@@ -429,12 +417,12 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
                         break;
                     }
                 }
-
                 if (destinationInventory.firstEmpty() < 0) {
-                    return;
+                    return false;
                 }
             }
         }
+        return true;
     }
 
     /**
@@ -459,24 +447,12 @@ public class WarehouseEffect implements Listener, RegionCreatedListener {
         return true;
     }
 
-    private List<List<CVItem>> cloneLists(List<List<CVItem>> input) {
-        List<List<CVItem>> req = new ArrayList<>();
-        for (List<CVItem> inputList : input) {
-            List<CVItem> tempList = new ArrayList<>();
-            for (CVItem cvItem : inputList) {
-                tempList.add(cvItem.clone());
-            }
-            req.add(tempList);
-        }
-        return req;
-    }
-
     private List<List<CVItem>> getMissingItems(RegionType rt, HashSet<Integer> failingUpkeeps) {
         List<List<CVItem>> req = new ArrayList<>();
 
         for (Integer index : failingUpkeeps) {
             RegionUpkeep regionUpkeep = rt.getUpkeeps().get(index);
-            req.addAll(cloneLists(regionUpkeep.getInputs()));
+            req.addAll(regionUpkeep.getInputs());
         }
         return req;
     }

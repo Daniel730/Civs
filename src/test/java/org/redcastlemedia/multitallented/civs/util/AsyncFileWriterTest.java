@@ -3,11 +3,13 @@ package org.redcastlemedia.multitallented.civs.util;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
@@ -57,5 +59,30 @@ public class AsyncFileWriterTest {
         File[] kept = new File(data.getRoot(), "broken").listFiles();
         assertEquals(1, kept.length);
         assertEquals("{broken", Files.readString(kept[0].toPath()));
+    }
+
+    @Test
+    public void contentStillWaitingCanBeRead() throws Exception {
+        Files.writeString(file.toPath(), "points: 1\n");
+        AsyncFileWriter.queue(file, "points: 2\n");
+        YamlConfiguration config = new YamlConfiguration();
+        AsyncFileWriter.load(config, file);
+        assertEquals(2, config.getInt("points"));
+    }
+
+    @Test
+    public void flushWritesWhatTheCancelledTasksWouldHave() throws IOException {
+        AsyncFileWriter.queue(file, "points: 3\n");
+        AsyncFileWriter.flush();
+        assertEquals("points: 3\n", Files.readString(file.toPath()));
+    }
+
+    @Test
+    public void aDeletedFileDoesNotComeBack() throws IOException {
+        Files.writeString(file.toPath(), "points: 4\n");
+        AsyncFileWriter.queue(file, "points: 5\n");
+        assertTrue(AsyncFileWriter.delete(file));
+        AsyncFileWriter.writeQueued(file, "a.yml");
+        assertFalse(file.exists());
     }
 }

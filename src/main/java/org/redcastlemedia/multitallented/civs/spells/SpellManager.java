@@ -29,6 +29,11 @@ public class SpellManager {
         return spellManager;
     }
 
+    /** The class level that opens a slot: one every 6 levels, the last ones at the class' highest level. */
+    public static int slotLevel(int slot, int maxClassLevel) {
+        return Math.min((slot - 1) * 6, maxClassLevel);
+    }
+
     public List<SpellType> getSpellsForSlot(CivClass selectedClass, int selectedSlot, boolean checkUnlock) {
         List<SpellType> spellTypeList = new ArrayList<>();
         ClassType classType = (ClassType) ItemManager.getInstance().getItemType(selectedClass.getType());

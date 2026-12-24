@@ -417,6 +417,7 @@ no-tp-out-of-town: Você não pode teletransportar fora de uma vila aliada
 jammer-redirect: "@{RED}[ALERTA] Seu teletransporte foi interceptado por $1"
 raid-target-inside-region: Você não pode definir um local dentro de uma região
 req-build-inside-town: Essa $1 precisa ser construída dentro de uma $2
+town-not-usable-yet: "@{RED}Se comprar agora, ainda não vai poder usar. Falta:"
 missing-region-requirements: Sua $1 esta com falta de construções requeridas
 friendly-fire: Você não pode atacar alguém da sua lista de amigos
 catapult-elytra-equipped: Você não pode atirar com uma catapulta usando um Élitro
@@ -1220,6 +1221,7 @@ spell-command: Equipe magias nos slots e use /cv spells para o modo combate (sub
 switch-spell-cast: Clique direito para lançar. Role a roda à vontade — não lança ao trocar de slot.
 combat-bar-enabled: "Modo combate ON — magias na hotbar. Clique direito para lançar. /cv spells para sair e restaurar ferramentas."
 combat-bar-disabled: "Modo combate OFF — ferramentas restauradas. Use /cv spells quando precisar das magias."
+combat-bar-empty: "Você ainda não equipou magias. No menu do Civs, abra a sua classe e escolha uma em cada baú."
 combat-bar-exit-hint: "Clique direito para lançar. /cv spells sai do modo combate e restaura suas ferramentas."
 infinite-cooldown: "@{RED}$1 tem uma recarga infinita"
 view-all-classes: Ver todas as classes

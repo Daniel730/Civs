@@ -1,6 +1,7 @@
 package org.redcastlemedia.multitallented.civs.menus.common;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -16,11 +17,13 @@ import org.redcastlemedia.multitallented.civs.civilians.CivilianListener;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
 import org.redcastlemedia.multitallented.civs.events.PlayerLeaveTownEvent;
 import org.redcastlemedia.multitallented.civs.items.BlueprintStorage;
+import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.menus.CivsMenu;
 import org.redcastlemedia.multitallented.civs.menus.CustomMenu;
+import org.redcastlemedia.multitallented.civs.menus.MenuIcon;
 import org.redcastlemedia.multitallented.civs.menus.MenuParams;
 import org.redcastlemedia.multitallented.civs.menus.MenuManager;
 import org.redcastlemedia.multitallented.civs.regions.Region;
@@ -29,6 +32,7 @@ import org.redcastlemedia.multitallented.civs.regions.RegionType;
 import org.redcastlemedia.multitallented.civs.skills.SkillManager;
 import org.redcastlemedia.multitallented.civs.towns.Town;
 import org.redcastlemedia.multitallented.civs.towns.TownManager;
+import org.redcastlemedia.multitallented.civs.towns.TownType;
 import org.redcastlemedia.multitallented.civs.tutorials.TutorialManager;
 import org.redcastlemedia.multitallented.civs.util.Constants;
 import org.redcastlemedia.multitallented.civs.util.Util;
@@ -62,6 +66,28 @@ public class ConfirmationMenu extends CustomMenu {
             }
         }
         return data;
+    }
+
+    @Override
+    public ItemStack createItemStack(Civilian civilian, MenuIcon menuIcon, int count) {
+        Player player = Bukkit.getPlayer(civilian.getUuid());
+        if (player != null && "confirm".equals(menuIcon.getKey()) &&
+                "buy".equals(MenuManager.getData(civilian.getUuid(), "type")) &&
+                MenuManager.getData(civilian.getUuid(), "item") instanceof TownType townType) {
+            List<String> obstacles = TownManager.getInstance().getUpgradeObstacles(player, civilian, townType);
+            if (!obstacles.isEmpty()) {
+                CVItem cvItem = menuIcon.createCVItem(player, count);
+                cvItem.getLore().addAll(Util.textWrap(civilian,
+                        LocaleManager.getInstance().getTranslation(player, "town-not-usable-yet")));
+                for (String obstacle : obstacles) {
+                    cvItem.getLore().addAll(Util.textWrap(civilian, "- " + obstacle));
+                }
+                ItemStack itemStack = cvItem.createItemStack();
+                putActions(civilian, menuIcon, itemStack, count);
+                return itemStack;
+            }
+        }
+        return super.createItemStack(civilian, menuIcon, count);
     }
 
     @Override

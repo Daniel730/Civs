@@ -239,7 +239,7 @@ public class RegionManager {
         if (!regionFile.exists()) {
             return;
         }
-        if (!regionFile.delete()) {
+        if (!AsyncFileWriter.delete(regionFile)) {
             Civs.logger.log(Level.SEVERE, "Unable to delete file {0}.yml", region.getId());
         }
     }
@@ -380,7 +380,7 @@ public class RegionManager {
         FileConfiguration regionConfig = new YamlConfiguration();
         Region region;
         try {
-            regionConfig.load(regionFile);
+            AsyncFileWriter.load(regionConfig, regionFile);
             int[] radii = new int[6];
             radii[0] = regionConfig.getInt("xp-radius");
             radii[1] = regionConfig.getInt("zp-radius");
