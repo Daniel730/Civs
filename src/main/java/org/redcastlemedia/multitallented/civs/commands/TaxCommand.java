@@ -38,7 +38,7 @@ public class TaxCommand extends CivCommand {
             return true;
         }
 
-        Town town = TownManager.getInstance().getTown(args[1]);
+        Town town = TownManager.getInstance().getTownIgnoreCase(args[1]);
 
         Government government = GovernmentManager.getInstance().getGovernment(town.getGovernmentType());
         if (government.getGovernmentType() == GovernmentType.LIBERTARIAN ||

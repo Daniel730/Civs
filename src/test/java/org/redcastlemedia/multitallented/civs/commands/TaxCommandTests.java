@@ -39,4 +39,27 @@ public class TaxCommandTests extends TestUtil {
         taxCommand.runCommand(TestUtil.player, null, "cv", args);
         assertEquals(0, town.getTaxes(), 0.1);
     }
+
+    @Test
+    public void strangerShouldNotChangeTax() {
+        Town town = TownTests.loadTown("Summervale", "village", new Location(TestUtil.world, 0, 0, 0));
+        town.getRawPeople().put(TestUtil.player.getUniqueId(), Constants.MEMBER);
+        town.setTaxes(50);
+        new TaxCommand().runCommand(TestUtil.player, null, "cv", new String[] {"tax", "Summervale", "10"});
+        assertEquals(50, town.getTaxes(), 0.1);
+    }
+
+    @Test
+    public void ownerShouldBeAbleToRemoveTax() {
+        Town town = TownTests.loadTown("Summervale", "village", new Location(TestUtil.world, 0, 0, 0));
+        town.getRawPeople().put(TestUtil.player.getUniqueId(), Constants.OWNER);
+        town.setTaxes(50);
+        new TaxCommand().runCommand(TestUtil.player, null, "cv", new String[] {"tax", "summervale", "0"});
+        assertEquals(0, town.getTaxes(), 0.1);
+    }
+
+    @Test
+    public void unknownTownShouldNotCrash() {
+        new TaxCommand().runCommand(TestUtil.player, null, "cv", new String[] {"tax", "Nowhere", "10"});
+    }
 }
