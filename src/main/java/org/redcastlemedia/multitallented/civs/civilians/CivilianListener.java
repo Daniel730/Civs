@@ -842,8 +842,8 @@ public class CivilianListener implements Listener {
     }
 
     private void denyInputItem(Player player, Region region) {
-        String hint = RegionInputChestFilter.formatAllowedHint(
-                RegionInputChestFilter.getAllowedInputMaterials(region));
+        String hint = RegionInputChestFilter.formatAllowedItemsHint(
+                RegionInputChestFilter.getAllowedInputItems(region));
         player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance()
                 .getTranslation(player, LocaleConstants.REGION_INPUT_ITEM_DENIED)
                 .replace("$1", hint.isEmpty() ? "?" : hint));

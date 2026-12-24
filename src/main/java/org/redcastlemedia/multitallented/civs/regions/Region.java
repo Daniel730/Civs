@@ -261,7 +261,7 @@ public class Region {
             calendar.set(Calendar.SECOND, 0);
             calendar.set(Calendar.MINUTE, 0);
             calendar.set(Calendar.HOUR_OF_DAY, 0);
-            return ((86400000 + calendar.getTimeInMillis() - System.currentTimeMillis()) / 50) / 1000;
+            return Math.max(0L, (86400000 + calendar.getTimeInMillis() - System.currentTimeMillis()) / 1000);
         }
 
         long difference = new Date().getTime() - lastTick;
@@ -890,6 +890,7 @@ public class Region {
                     regionUpkeep.getPayout() == 0 && regionUpkeep.getBankPayout() == 0 &&
                     (regionUpkeep.getCommand() == null || regionUpkeep.getCommand().isEmpty());
             if (emptyUpkeep || !hasUpkeepPerm(regionUpkeep)) {
+                i++;
                 continue;
             }
 
@@ -911,6 +912,7 @@ public class Region {
                     Civs.logger.log(Level.WARNING, "{0} has an invalid input chest {1}x {2}y {3}z",
                             new Object[] {type, x, y, z});
                 }
+                i++;
                 continue;
             }
             boolean containsReagents = !needsItems || Util.containsItems(consumableReagents, inputChest);

@@ -1,9 +1,13 @@
 package org.redcastlemedia.multitallented.civs.regions;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+
+import org.bukkit.ChatColor;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -57,16 +61,21 @@ public final class RegionInputChestFilter {
         if (region == null || stack == null || stack.getType() == Material.AIR || stack.getAmount() <= 0) {
             return true;
         }
-        Set<Material> allowed = getAllowedInputMaterials(region);
+        List<CVItem> allowed = getAllowedInputItems(region);
         if (allowed.isEmpty()) {
             // No upkeep consumables configured — do not block (e.g. pure command regions).
             return true;
         }
-        return allowed.contains(stack.getType());
+        for (CVItem req : allowed) {
+            if (req.equivalentItem(stack, req.getDisplayName() != null, !req.getLore().isEmpty())) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    public static Set<Material> getAllowedInputMaterials(Region region) {
-        Set<Material> allowed = new HashSet<>();
+    public static List<CVItem> getAllowedInputItems(Region region) {
+        List<CVItem> allowed = new ArrayList<>();
         if (region == null) {
             return allowed;
         }
@@ -75,14 +84,22 @@ public final class RegionInputChestFilter {
             return allowed;
         }
         for (RegionUpkeep upkeep : regionType.getUpkeeps()) {
-            addMaterials(allowed, Util.consumableReagents(upkeep.getReagents()));
-            addMaterials(allowed, Util.mergeToolRequirements(upkeep.getReagents(), upkeep.getTools()));
-            addMaterials(allowed, upkeep.getInputs());
+            addItems(allowed, Util.consumableReagents(upkeep.getReagents()));
+            addItems(allowed, Util.mergeToolRequirements(upkeep.getReagents(), upkeep.getTools()));
+            addItems(allowed, upkeep.getInputs());
         }
         return allowed;
     }
 
-    private static void addMaterials(Set<Material> into, List<List<CVItem>> groups) {
+    public static Set<Material> getAllowedInputMaterials(Region region) {
+        Set<Material> allowed = new HashSet<>();
+        for (CVItem item : getAllowedInputItems(region)) {
+            allowed.add(item.getMat());
+        }
+        return allowed;
+    }
+
+    private static void addItems(List<CVItem> into, List<List<CVItem>> groups) {
         if (groups == null) {
             return;
         }
@@ -92,7 +109,7 @@ public final class RegionInputChestFilter {
             }
             for (CVItem item : orGroup) {
                 if (item != null && item.getMat() != null && item.getMat() != Material.AIR) {
-                    into.add(item.getMat());
+                    into.add(item);
                 }
             }
         }
@@ -145,6 +162,40 @@ public final class RegionInputChestFilter {
                 && a.getBlockX() == b.getBlockX()
                 && a.getBlockY() == b.getBlockY()
                 && a.getBlockZ() == b.getBlockZ();
+    }
+
+    public static String formatAllowedItemsHint(List<CVItem> allowed) {
+        if (allowed == null || allowed.isEmpty()) {
+            return "";
+        }
+        Set<String> names = new LinkedHashSet<>();
+        for (CVItem item : allowed) {
+            if (item == null || item.getMat() == null || item.getMat() == Material.AIR) {
+                continue;
+            }
+            String displayName = item.getDisplayName();
+            if (displayName != null && !displayName.isBlank()) {
+                String stripped = ChatColor.stripColor(displayName).trim();
+                if (!stripped.isEmpty()) {
+                    names.add(stripped);
+                    continue;
+                }
+            }
+            names.add(item.getMat().name().toLowerCase(Locale.ROOT).replace('_', ' '));
+        }
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        for (String name : names) {
+            if (i++ > 0) {
+                sb.append(", ");
+            }
+            if (i > 6) {
+                sb.append("…");
+                break;
+            }
+            sb.append(name);
+        }
+        return sb.toString();
     }
 
     public static String formatAllowedHint(Set<Material> allowed) {
