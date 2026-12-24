@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
@@ -82,6 +83,26 @@ public class TownTests extends TestUtil {
         RegionsTests.createNewRegion("command_tent", player2.getUniqueId(), new Location(world, 1000, 0, 0));
         TownManager.getInstance().checkAllTownsForWarEnabled();
         assertTrue(town.isWarEnabledToday());
+    }
+
+    @Test
+    public void upgradeObstaclesShouldNameWhatTheOwnersTownLacks() {
+        loadTownTypeHamlet2();
+        loadTownTypeTribeWithFarmRequirement();
+        loadRegionTypeFarmGroup();
+        TownType tribe = (TownType) ItemManager.getInstance().getItemType("tribe");
+        Civilian civilian = CivilianManager.getInstance().getCivilian(player.getUniqueId());
+
+        assertEquals("no town to upgrade", 1, TownManager.getInstance()
+                .getUpgradeObstacles(player, civilian, tribe).size());
+
+        loadTown("Ready", "hamlet2", new Location(world, 0, 0, 0));
+        List<String> obstacles = TownManager.getInstance().getUpgradeObstacles(player, civilian, tribe);
+        assertEquals(1, obstacles.size());
+        assertTrue(obstacles.get(0), obstacles.get(0).startsWith("1x "));
+
+        RegionsTests.createNewRegion("wheat_farm", new Location(world, 10, 0, 0));
+        assertTrue(TownManager.getInstance().getUpgradeObstacles(player, civilian, tribe).isEmpty());
     }
 
     @Test

@@ -34,6 +34,8 @@ public class FarmUpkeepFalsePositiveTests extends TestUtil {
 
     @Before
     public void setup() {
+        // Other classes leave the shared world unloaded
+        TestUtil.world.setChunkLoaded(true);
         RegionManager.getInstance().reload();
     }
 
