@@ -62,7 +62,9 @@ public class WithdrawBankCommand extends CivCommand {
             return getTownNames(args[1]);
         }
         if (args.length == 3) {
-            return getListOfAmounts();
+            List<String> amounts = getListOfAmounts();
+            amounts.add("tudo");
+            return amounts;
         }
         return super.getWord(commandSender, args);
     }
