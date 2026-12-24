@@ -864,6 +864,9 @@ public class TownManager {
             newTown.setExternalResidents(intersectTown.getExternalResidents());
         }
         Government government = setGovTypeAndMaxPower(governmentType, newTown);
+        if (intersectTown != null) {
+            newTown.setPower(evolvedPower(intersectTown.getPower(), townType.getPower(), newTown.getMaxPower()));
+        }
 
         if (childTownType != null) {
             evolveTown(player, civilian, townType, townTypeLocalName, childTownType, newTown, government);
@@ -932,6 +935,10 @@ public class TownManager {
             return null;
         }
         return (TownType) civItem;
+    }
+
+    static int evolvedPower(int oldPower, int basePower, int newMaxPower) {
+        return Math.min(newMaxPower, Math.max(basePower, oldPower));
     }
 
     private Government setGovTypeAndMaxPower(String governmentType, Town newTown) {

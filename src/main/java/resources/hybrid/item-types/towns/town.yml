@@ -18,7 +18,7 @@ build-reqs:
 - utility:2
 
 limits:
-- allhousing:78
+- allhousing:90
 - shop:48
 - arrowtrapgroup:12
 - library:3
@@ -41,7 +41,7 @@ critical-build-reqs:
 - town_center
 
 child: village
-child-population: 40
+child-population: 18
 build-radius: 110
 build-radius-y: 500
 effects:
@@ -56,6 +56,6 @@ effects:
 - control_override
 - anticamp:2.1500.600 #2 damage for 25 minutes costs $600
 
-power: 770
-max-power: 14500
+power: 2000
+max-power: 5000
 
