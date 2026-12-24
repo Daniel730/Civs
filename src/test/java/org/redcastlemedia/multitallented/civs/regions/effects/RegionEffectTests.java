@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Chest;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -14,6 +15,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.*;
 import org.redcastlemedia.multitallented.civs.ItemStackImpl;
 import org.redcastlemedia.multitallented.civs.TestUtil;
+import org.redcastlemedia.multitallented.civs.WorldImpl;
 import org.redcastlemedia.multitallented.civs.WorldImpl;
 import org.redcastlemedia.multitallented.civs.events.PlayerInRegionEvent;
 import org.redcastlemedia.multitallented.civs.events.RegionTickEvent;
@@ -30,6 +32,7 @@ import org.redcastlemedia.multitallented.civs.towns.TownManager;
 import org.redcastlemedia.multitallented.civs.towns.TownTests;
 
 import java.util.HashMap;
+import java.util.HashSet;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.mock;
@@ -95,6 +98,31 @@ public class RegionEffectTests extends TestUtil {
         villagerEffect.regionCreatedHandler(region);
         Villager villager = VillagerEffect.spawnVillager(region);
         assertNotNull(villager);
+    }
+
+    @Test
+    public void aNewHouseComesWithItsVillagers() {
+        RegionsTests.loadRegionTypeCobble();
+        HashSet<Entity> nearby = ((WorldImpl) townLocation.getWorld()).nearbyEntities;
+        nearby.clear();
+        Region shack = house("1");
+        VillagerEffect.moveIn(shack, null);
+        assertEquals(1, nearby.size());
+        VillagerEffect.moveIn(shack, null);
+        assertEquals("one is already home", 1, nearby.size());
+
+        nearby.clear();
+        VillagerEffect.moveIn(house("2"), shack);
+        assertEquals("a bigger house brings only the extra one", 1, nearby.size());
+        nearby.clear();
+        VillagerEffect.moveIn(shack, shack);
+        assertEquals(0, nearby.size());
+    }
+
+    private Region house(String villagers) {
+        HashMap<String, String> effects = new HashMap<>();
+        effects.put(VillagerEffect.KEY, villagers);
+        return new Region("cobble", new HashMap<>(), townLocation, RegionsTests.getRadii(), effects, 0);
     }
 
     @Test

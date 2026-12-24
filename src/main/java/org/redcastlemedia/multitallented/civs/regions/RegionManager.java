@@ -811,6 +811,7 @@ public class RegionManager {
         Region region = new Region(regionType.getProcessedName(), people, location, radii,
                 (HashMap<String, String>) regionType.getEffects().clone(), 0);
         addRegion(region);
+        VillagerEffect.moveIn(region, rebuildRegion);
         if (event == null) {
             removeRegionToken(player, regionType);
         }
