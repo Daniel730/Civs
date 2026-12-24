@@ -1,8 +1,10 @@
 package org.redcastlemedia.multitallented.civs.towns;
 
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -14,11 +16,9 @@ import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
 
 public class RingBuilder {
-    private int x = 0;
-    private int z = 0;
     private static final int Y_LEVEL = 80;
+    private static final int LOWEST_GROUND = 64;
     private final Town town;
-    private Set<String> locations = new HashSet<>();
 
     public RingBuilder(Town town) {
         this.town = town;
@@ -36,53 +36,32 @@ public class RingBuilder {
         }
 
         final Location l = town.getLocation();
-        int baseY = Math.max(l.getWorld().getHighestBlockAt(l).getY(), 64);
+        int baseY = Math.max(l.getWorld().getHighestBlockAt(l).getY(), LOWEST_GROUND);
         baseY = baseY + Y_LEVEL > l.getWorld().getMaxHeight() ? l.getWorld().getMaxHeight() - 1 : baseY + Y_LEVEL;
         final int yL = baseY;
         final int radius = townType.getBuildRadius();
         final World world = l.getWorld();
-        x = 0;
-        z = 0;
         final Material material = ConfigManager.getInstance().getTownRingMat();
-
-        do {
-            if (x <= radius) {
-                int xp = (int) l.getX() + x;
-                int xn = (int) l.getX() - x;
-                int asdf = (int) Math.sqrt(radius * radius - (x * x));
-                int zp = asdf + (int) l.getZ();
-                int zn = (int) l.getZ() - asdf;
-                setBlockAt(world, xp, yL, zp, material);
-                setBlockAt(world, xn, yL, zp, material);
-                setBlockAt(world, xp, yL, zn, material);
-                setBlockAt(world, xn, yL, zn, material);
-
-            }
-            x++;
-
-            if (z <= radius) {
-                int zp = (int) l.getZ() + z;
-                int zn = (int) l.getZ() - z;
-                int asdf = (int) Math.sqrt(radius * radius - (z * z));
-                int xp = asdf + (int) l.getX();
-                int xn = (int) l.getX() - asdf;
-                setBlockAt(world, xp, yL, zp, material);
-                setBlockAt(world, xn, yL, zp, material);
-                setBlockAt(world, xp, yL, zn, material);
-                setBlockAt(world, xn, yL, zn, material);
-
-            }
-            z++;
-        } while (x <= radius && z <= radius);
+        for (int[] column : columns(l, radius)) {
+            world.getBlockAt(column[0], yL, column[1]).setType(material);
+        }
     }
 
-    private void setBlockAt(World world, int x, int y, int z, Material material) {
-        String locationString = x + ":" + y + ":" + z;
-        if (locations.contains(locationString)) {
-            return;
+    /** The x and z of every block of a ring. */
+    static Collection<int[]> columns(Location centre, int radius) {
+        Map<String, int[]> columns = new HashMap<>();
+        int cx = (int) centre.getX();
+        int cz = (int) centre.getZ();
+        for (int near = 0; near <= radius; near++) {
+            int far = (int) Math.sqrt(radius * radius - near * near);
+            for (int a : new int[] {near, -near}) {
+                for (int b : new int[] {far, -far}) {
+                    columns.put((cx + a) + ":" + (cz + b), new int[] {cx + a, cz + b});
+                    columns.put((cx + b) + ":" + (cz + a), new int[] {cx + b, cz + a});
+                }
+            }
         }
-        locations.add(locationString);
-        world.getBlockAt(x, y, z).setType(material);
+        return columns.values();
     }
 
     public void destroyRing(boolean destroyAll, boolean useGravel) {
@@ -145,56 +124,26 @@ public class RingBuilder {
         if (world == null) {
             return;
         }
-        x = 0;
-        z = 0;
-        int baseY = l.getWorld().getHighestBlockAt(l).getY();
-        baseY = baseY < 64 ? 64 : baseY;
-        baseY = baseY + Y_LEVEL > l.getWorld().getMaxHeight() ? l.getWorld().getMaxHeight() - 1 : baseY + Y_LEVEL;
-        final int yL = baseY;
-        final Material material = ConfigManager.getInstance().getTownRingMat();
+        clearRing(world, columns(l, radius), ConfigManager.getInstance().getTownRingMat(),
+                setGravel ? Material.GRAVEL : Material.AIR);
+    }
 
-        do {
-            if (x <= radius) {
-                int xp = (int) l.getX() + x;
-                int xn = (int) l.getX() - x;
-                int asdf = (int) Math.sqrt(radius * radius - (x * x));
-                int zp = asdf + (int) l.getZ();
-                int zn = (int) l.getZ() - asdf;
-                if (setGravel) {
-                    setBlockAt(world, xp, yL, zp, Material.GRAVEL);
-                    setBlockAt(world, xn, yL, zp, Material.GRAVEL);
-                    setBlockAt(world, xp, yL, zn, Material.GRAVEL);
-                    setBlockAt(world, xn, yL, zn, Material.GRAVEL);
-                } else {
-                    setBlockAt(world, xp, yL, zp, Material.AIR);
-                    setBlockAt(world, xn, yL, zp, Material.AIR);
-                    setBlockAt(world, xp, yL, zn, Material.AIR);
-                    setBlockAt(world, xn, yL, zn, Material.AIR);
+    /**
+     * Clears the ring at whatever height it was made: the ground of the centre, which decided it, may have
+     * changed since. A height with only a few ring blocks is another ring that crosses this one, and stays.
+     */
+    static void clearRing(World world, Collection<int[]> columns, Material ring, Material left) {
+        for (int y = LOWEST_GROUND + Y_LEVEL; y < world.getMaxHeight(); y++) {
+            List<Block> found = new ArrayList<>();
+            for (int[] column : columns) {
+                Block block = world.getBlockAt(column[0], y, column[1]);
+                if (block.getType() == ring) {
+                    found.add(block);
                 }
-
             }
-            x++;
-            if (z <= radius) {
-                int zp = (int) l.getZ() + z;
-                int zn = (int) l.getZ() - z;
-                int asdf = (int) Math.sqrt(radius*radius - (z * z));
-                int xp = asdf + (int) l.getX();
-                int xn = (int) l.getX() - asdf;
-                if (setGravel) {
-                    setBlockAt(world, xp, yL, zp, Material.GRAVEL);
-                    setBlockAt(world, xn, yL, zp, Material.GRAVEL);
-                    setBlockAt(world, xp, yL, zn, Material.GRAVEL);
-                    setBlockAt(world, xn, yL, zn, Material.GRAVEL);
-                } else {
-                    setBlockAt(world, xp, yL, zp, Material.AIR);
-                    setBlockAt(world, xn, yL, zp, Material.AIR);
-                    setBlockAt(world, xp, yL, zn, Material.AIR);
-                    setBlockAt(world, xn, yL, zn, Material.AIR);
-                }
-
-
+            if (found.size() * 2 > columns.size()) {
+                found.forEach(block -> block.setType(left));
             }
-            z++;
-        } while (x <= radius && z <= radius);
+        }
     }
 }

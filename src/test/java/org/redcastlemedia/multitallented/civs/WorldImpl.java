@@ -382,7 +382,7 @@ public class WorldImpl implements World {
 
     @Override
     public Collection<Entity> getNearbyEntities(Location location, double v, double v1, double v2, Predicate<? super Entity> predicate) {
-        return null;
+        return nearbyEntities.stream().filter(predicate).toList();
     }
 
     @Override
