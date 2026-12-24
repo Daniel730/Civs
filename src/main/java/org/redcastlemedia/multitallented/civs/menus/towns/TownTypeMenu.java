@@ -93,8 +93,8 @@ public class TownTypeMenu extends CustomMenu {
                     .getItemType(townType.getChild().toLowerCase()).clone();
             List<String> lore = new ArrayList<>();
             lore.add(localeManager.getTranslation(player, menuIcon.getDesc())
-                    .replace("$1", townType.getProcessedName())
-                    .replace("$2", townType.getChild()));
+                    .replace("$1", townType.getDisplayName(player))
+                    .replace("$2", CivItem.displayNameOf(townType.getChild(), player)));
             rebuildItem.setLore(lore);
             ItemStack itemStack = rebuildItem.createItemStack();
             putActions(civilian, menuIcon, itemStack, count);

@@ -792,8 +792,8 @@ public class TownManager {
         }
         if (intersectTowns.isEmpty() && townType.getChild() != null) {
             player.sendMessage(Civs.getPrefix() + localeManager.getTranslation(player,
-                    "must-be-built-on-top").replace("$1", townType.getProcessedName())
-                    .replace("$2", townType.getChild()));
+                    "must-be-built-on-top").replace("$1", townType.getDisplayName(player))
+                    .replace("$2", CivItem.displayNameOf(townType.getChild(), player)));
             return;
         }
 
