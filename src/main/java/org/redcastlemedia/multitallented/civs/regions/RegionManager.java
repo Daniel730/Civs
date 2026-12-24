@@ -220,7 +220,7 @@ public class RegionManager {
             if (player.getLocation().distance(region.getLocation()) < 25) {
                 player.sendMessage(Civs.getPrefix() +
                         LocaleManager.getInstance().getTranslation(player, "region-destroyed")
-                                .replace("$1", region.getType()));
+                                .replace("$1", CivItem.displayNameOf(region.getType(), player)));
             }
         }
     }
@@ -732,6 +732,7 @@ public class RegionManager {
             for (String inTownName : regionType.getTowns()) {
                 TownType townType = (TownType) ItemManager.getInstance().getItemType(inTownName);
                 if (townType != null && townType.getLevel() < lowestLevel) {
+                    lowestLevel = townType.getLevel();
                     lowestLevelString = inTownName;
                 }
             }
@@ -741,7 +742,7 @@ public class RegionManager {
             player.sendMessage(Civs.getPrefix() +
                     localeManager.getTranslation(player, "req-build-inside-town")
                             .replace("$1", regionType.getDisplayName(player))
-                            .replace("$2", lowestLevelString));
+                            .replace("$2", CivItem.displayNameOf(lowestLevelString, player)));
             cancelPlacement(event);
             return false;
         }
@@ -772,7 +773,7 @@ public class RegionManager {
             player.sendMessage(Civs.getPrefix() +
                     localeManager.getTranslation(player, "too-close-region")
                             .replace("$1", regionType.getDisplayName(player))
-                            .replace("$2", currentRegion.getType()));
+                            .replace("$2", CivItem.displayNameOf(currentRegion.getType(), player)));
             return false;
         }
         Map<UUID, String> people;

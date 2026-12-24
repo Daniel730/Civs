@@ -298,7 +298,7 @@ public class ProtectionHandler implements Listener {
             }
             if (region.getMissingBlocks().isEmpty() && !isNotMember) {
                 player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
-                        "broke-own-region").replace("$1", region.getType()));
+                        "broke-own-region").replace("$1", CivItem.displayNameOf(region.getType(), player)));
                 StringBuilder summary = new StringBuilder();
                 for (List<CVItem> reqGroup : missingList) {
                     if (reqGroup.isEmpty()) {

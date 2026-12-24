@@ -141,7 +141,7 @@ public class RegionListener implements Listener {
         String priceString = Util.getNumberFormat(price, civilian.getLocale());
         player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
                 "town-assist-price").replace("$1", priceString)
-                .replace("$2", event.getRegion().getType()));
+                .replace("$2", event.getRegionType().getDisplayName(player)));
     }
 
     private void applyCostBuff(RegionCreatedEvent event, Town town) {

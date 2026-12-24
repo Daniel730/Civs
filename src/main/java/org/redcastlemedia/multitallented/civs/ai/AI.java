@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
@@ -127,7 +128,7 @@ public class AI {
                 if (TownManager.getInstance().addInvite(player.getUniqueId(), town)) {
                     player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
                             "invite-player").replace("$1", getDisplayName() + ChatColor.GREEN)
-                            .replace("$2", town.getType())
+                            .replace("$2", CivItem.displayNameOf(town.getType(), player))
                             .replace("$3", townName));
                 }
             }

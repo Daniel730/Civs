@@ -44,7 +44,7 @@ choose-path: Escolha seu caminho
 new-owner-town: $1 substituiu $2 como dono de $3
 town-bank-balance: Balanço do banco $1
 town-bank-desc: Saque com /cv withdraw $1 <quantidade>
-withdrawn-money: Você sacou &$1 do banco de $2
+withdrawn-money: Você sacou $1 do banco de $2
 deposit-money: Você depositou $1 no banco de $2
 too-much-money: Você não pode depositar mais que $1 em um banco
 town-tax: "Impostos da vila: $1"
