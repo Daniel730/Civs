@@ -1221,6 +1221,7 @@ spell-command: Equipe magias nos slots e use /cv spells para o modo combate (sub
 switch-spell-cast: Clique direito para lançar. Role a roda à vontade — não lança ao trocar de slot.
 combat-bar-enabled: "Modo combate ON — magias na hotbar. Clique direito para lançar. /cv spells para sair e restaurar ferramentas."
 combat-bar-disabled: "Modo combate OFF — ferramentas restauradas. Use /cv spells quando precisar das magias."
+combat-bar-empty: "Você ainda não equipou magias. No menu do Civs, abra a sua classe e escolha uma em cada baú."
 combat-bar-exit-hint: "Clique direito para lançar. /cv spells sai do modo combate e restaura suas ferramentas."
 infinite-cooldown: "@{RED}$1 tem uma recarga infinita"
 view-all-classes: Ver todas as classes

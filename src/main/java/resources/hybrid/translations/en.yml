@@ -1074,6 +1074,7 @@ spell-command: "Equip spells in empty slots, then /cv spells to enter combat mod
 switch-spell-cast: "Right-click to cast. Scroll freely — casting is not on scroll."
 combat-bar-enabled: "Combat mode ON — spells on hotbar. Right-click to cast. /cv spells to exit and restore tools."
 combat-bar-disabled: "Combat mode OFF — tools restored. Use /cv spells when you need spells."
+combat-bar-empty: "No spells equipped. Open your class in the Civs menu and pick one for each slot."
 combat-bar-exit-hint: "Right-click to cast. /cv spells exits combat mode and restores your tools."
 infinite-cooldown: "@{RED}$1 has an indefinite cooldown"
 view-all-classes: "View all classes"
