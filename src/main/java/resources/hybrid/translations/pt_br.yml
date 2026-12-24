@@ -391,7 +391,7 @@ hold-town: Por favor, segure um item de vila
 no-commands-in-jail: Você não pode usar comandos na prisão por mais $1
 building-requires-2space: Essa construção requer 2 blocos de ar em cima do baú central
 missing-blocks-build: Você precisa colocar esses blocos que faltam para construir uma $1
-intruder-enter: "@{RED[ALERTA] $1 entrou em $2"
+intruder-enter: "@{RED}[ALERTA] $1 entrou em $2"
 intruder-exit: $1 saiu de $2
 in-combat: Você não pode fazer isso em combate
 cooldown: Isso esta em recarga por mais $1s
