@@ -30,6 +30,7 @@ import org.redcastlemedia.multitallented.civs.regions.Region;
 import org.redcastlemedia.multitallented.civs.regions.RegionManager;
 import org.redcastlemedia.multitallented.civs.regions.RegionType;
 import org.redcastlemedia.multitallented.civs.regions.RegionsTests;
+import org.redcastlemedia.multitallented.civs.regions.effects.HousingEffect;
 import org.redcastlemedia.multitallented.civs.util.Constants;
 
 public class TownTests extends TestUtil {
@@ -689,6 +690,32 @@ public class TownTests extends TestUtil {
         config.set("build-radius", 25);
         ItemManager.getInstance().loadTownType(config, "tribe");
     }
+    @Test
+    public void evolvedPowerPreservesAndClampsPower() {
+        assertEquals(2500, TownManager.evolvedPower(2500, 1200, 3300));
+        assertEquals(1200, TownManager.evolvedPower(600, 1200, 3300));
+        assertEquals(3300, TownManager.evolvedPower(5000, 1200, 3300));
+    }
+
+    @Test
+    public void destroyingLastHousingRegionDropsHousingToZero() {
+        Town town = TownTests.loadTown("HousingTown", "hamlet", new Location(world, 0, 0, 0));
+        town.setHousing(2);
+        HashMap<String, String> effects = new HashMap<>();
+        effects.put(HousingEffect.KEY, "2");
+        Region region = mock(Region.class);
+        when(region.getEffects()).thenReturn(effects);
+        when(region.getLocation()).thenReturn(new Location(world, 0, 0, 0));
+
+        HousingEffect housingEffect = new HousingEffect();
+        housingEffect.destroyRegionHandler(region);
+        assertEquals(0, town.getHousing());
+
+        town.setHousing(1);
+        housingEffect.destroyRegionHandler(region);
+        assertEquals(0, town.getHousing());
+    }
+
     public static void addGovernmentType(Government government) {
         GovernmentManager.getInstance().addGovernment(government);
     }

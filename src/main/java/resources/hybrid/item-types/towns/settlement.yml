@@ -15,7 +15,7 @@ critical-build-reqs:
 - town_center
 
 limits:
-- allhousing:6
+- allhousing:12
 - shop:6
 - arrowtrapgroup:2
 - church:1
@@ -42,5 +42,5 @@ effects:
 - door_use
 - anticamp:4.1800.100 #4 damage for 30 minutes costs $100
 
-power: 150
-max-power: 3800
+power: 400
+max-power: 1000
