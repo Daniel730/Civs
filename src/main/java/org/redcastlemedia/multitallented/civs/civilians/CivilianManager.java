@@ -159,7 +159,7 @@ public class CivilianManager {
         }
         FileConfiguration civConfig = new YamlConfiguration();
         try {
-            civConfig.load(civilianFile);
+            AsyncFileWriter.load(civConfig, civilianFile);
 
             ItemManager itemManager = ItemManager.getInstance();
             Map<String, Integer> items = itemManager.loadCivItems(civConfig);
@@ -293,7 +293,7 @@ public class CivilianManager {
         FileConfiguration civConfig = new YamlConfiguration();
         try {
             try {
-                civConfig.load(civilianFile);
+                AsyncFileWriter.load(civConfig, civilianFile);
             } catch (InvalidConfigurationException unreadable) {
                 // Everything is written again below
                 AsyncFileWriter.setAside(civilianFile);
@@ -400,7 +400,7 @@ public class CivilianManager {
         if (!playerFile.exists()) {
             return;
         }
-        playerFile.delete();
+        AsyncFileWriter.delete(playerFile);
     }
 
     public boolean civilianIsWarEnabled(Civilian civilian) {

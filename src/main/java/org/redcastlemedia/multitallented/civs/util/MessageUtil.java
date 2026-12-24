@@ -1,5 +1,8 @@
 package org.redcastlemedia.multitallented.civs.util;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import org.bukkit.entity.Player;
 import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.ConfigManager;
@@ -14,6 +17,11 @@ public final class MessageUtil {
 
     }
 
+    /** "36", "8.75": never "36.0" or "50.55555555555559". */
+    static String formatExp(double exp) {
+        return BigDecimal.valueOf(exp).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+    }
+
     public static void saveCivilianAndSendExpNotification(Player player, Civilian civilian, Skill skill, double exp) {
         if (exp > 0) {
             CivilianManager.getInstance().saveCivilian(civilian);
@@ -21,7 +29,7 @@ public final class MessageUtil {
             String localSkillName = LocaleManager.getInstance().getTranslation(player,
                     skill.getType() + LocaleConstants.SKILL_SUFFIX);
             String message = LocaleManager.getInstance().getTranslation(player,
-                    "exp-gained").replace("$1", "" + exp)
+                    "exp-gained").replace("$1", formatExp(exp))
                     .replace("$2", localSkillName);
             if (!ConfigManager.getInstance().isSilentExp()) {
                 player.sendMessage(Civs.getPrefix() + message);

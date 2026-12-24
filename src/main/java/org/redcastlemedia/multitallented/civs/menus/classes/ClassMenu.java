@@ -23,6 +23,7 @@ import org.redcastlemedia.multitallented.civs.menus.CivsMenu;
 import org.redcastlemedia.multitallented.civs.menus.CustomMenu;
 import org.redcastlemedia.multitallented.civs.menus.MenuIcon;
 import org.redcastlemedia.multitallented.civs.menus.MenuManager;
+import org.redcastlemedia.multitallented.civs.spells.SpellManager;
 import org.redcastlemedia.multitallented.civs.spells.SpellType;
 import org.redcastlemedia.multitallented.civs.spells.SpellUtil;
 import org.redcastlemedia.multitallented.civs.util.Constants;
@@ -107,7 +108,9 @@ public class ClassMenu extends CustomMenu {
             int length = menuIcon.getKey().length();
             CivClass civClass = (CivClass) MenuManager.getData(civilian.getUuid(), Constants.CLASS);
             int index = Integer.parseInt(menuIcon.getKey().substring(length - 1, length));
-            if ((index - 1) * 6 > civClass.getLevel()) {
+            ClassType classType = (ClassType) ItemManager.getInstance().getItemType(civClass.getType());
+            if (!classType.getSpellSlots().containsKey(index)
+                    || SpellManager.slotLevel(index, classType.getMaxLevel()) > civClass.getLevel()) {
                 return new ItemStack(Material.AIR);
             }
             int mappedIndex = civClass.getSpellSlotOrder().getOrDefault(index, index);

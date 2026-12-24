@@ -1,6 +1,8 @@
 package org.redcastlemedia.multitallented.civs.util;
 
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.redcastlemedia.multitallented.civs.Civs;
 
 import java.io.File;
@@ -8,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -29,11 +32,11 @@ public final class AsyncFileWriter {
 
     /**
      * Writes {@code content} to {@code file} on a Bukkit async task, falling back to a
-     * synchronous write if the plugin isn't currently enabled (e.g. during tests).
+     * synchronous write if the plugin isn't currently enabled (e.g. during tests or shutdown).
      * Tasks may run in any order: whichever comes first writes the newest content, the others find nothing to do.
      */
     public static void writeAsync(File file, String content, String fileLabel) {
-        if (Civs.getInstance() == null) {
+        if (Civs.getInstance() == null || !Civs.getInstance().isEnabled()) {
             writeSync(file, content, fileLabel);
             return;
         }
@@ -72,6 +75,36 @@ public final class AsyncFileWriter {
             } catch (IOException e) {
                 Civs.logger.log(Level.SEVERE, "Unable to write to " + fileLabel, e);
             }
+        }
+    }
+
+    /** Writes everything that is still waiting. Call when the plugin stops, since its tasks are cancelled. */
+    public static void flush() {
+        synchronized (PENDING) {
+            for (File file : new ArrayList<>(PENDING.keySet())) {
+                writeQueued(file, file.getName());
+            }
+        }
+    }
+
+    /** Loads the newest content of {@code file}, even if it is still waiting to be written. */
+    public static void load(FileConfiguration config, File file) throws IOException, InvalidConfigurationException {
+        String waiting;
+        synchronized (PENDING) {
+            waiting = PENDING.get(file);
+        }
+        if (waiting != null) {
+            config.loadFromString(waiting);
+        } else {
+            config.load(file);
+        }
+    }
+
+    /** Deletes {@code file} together with any content still waiting for it, which would bring it back. */
+    public static boolean delete(File file) {
+        synchronized (PENDING) {
+            PENDING.remove(file);
+            return file.delete();
         }
     }
 
