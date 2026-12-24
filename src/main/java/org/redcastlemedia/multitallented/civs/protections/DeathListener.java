@@ -78,7 +78,7 @@ public class DeathListener implements Listener {
             if (civilian.isInCombat()) {
                 event.setCancelled(true);
                 player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
-                        "in-combat"));
+                        "in-combat") + civilian.getCombatTimeLeft());
                 return;
             }
         }
