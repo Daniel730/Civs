@@ -4,6 +4,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Chest;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -30,6 +32,7 @@ import org.redcastlemedia.multitallented.civs.towns.TownManager;
 import org.redcastlemedia.multitallented.civs.towns.TownTests;
 
 import java.util.HashMap;
+import java.util.List;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.mock;
@@ -186,6 +189,48 @@ public class RegionEffectTests extends TestUtil {
     }
 
     @Test
+    public void warehouseShouldDeliverWhatIsMissingFromEverySlot() {
+        TestUtil.world.setChunkLoaded(false);
+        FileConfiguration config = new YamlConfiguration();
+        config.set("period", 60);
+        config.set("upkeep.0.input", List.of("IRON_INGOT*8", "OAK_LOG,BIRCH_LOG"));
+        config.set("upkeep.0.output", List.of("IRON_PICKAXE"));
+        ItemManager.getInstance().loadRegionType(config, "delivery_works");
+        RegionType warehouseType = (RegionType) ItemManager.getInstance().getItemType("warehouse");
+        Region works = RegionsTests.createNewRegion("delivery_works",
+                new Location(Bukkit.getWorld("world"), 2, 50, 0));
+        works.getFailingUpkeeps().add(0);
+        Region warehouse = RegionsTests.createNewRegion("warehouse",
+                new Location(Bukkit.getWorld("world"), 3, 90, 0));
+        WarehouseEffect warehouseEffect = new WarehouseEffect();
+        CVInventory shelf = UnloadedInventoryHandler.getInstance().getChestInventory(TestUtil.blockUnique3.getLocation());
+        clear(shelf);
+        shelf.setItem(0, new ItemStackImpl(Material.COBBLESTONE, 64));
+        shelf.setItem(1, new ItemStackImpl(Material.IRON_INGOT, 5));
+        shelf.setItem(2, new ItemStackImpl(Material.BIRCH_LOG, 64));
+        shelf.setItem(3, new ItemStackImpl(Material.IRON_INGOT, 60));
+        warehouseEffect.putInventoryLocation(warehouse, shelf);
+        HashMap<String, CVInventory> chestMap = new HashMap<>();
+        chestMap.put(Region.locationToString(TestUtil.blockUnique3.getLocation()), shelf);
+        warehouseEffect.availableItems.put(warehouse, chestMap);
+        TownTests.loadTown("test", "metropolis", new Location(Bukkit.getWorld("world"), 2, 75, 0));
+        CVInventory destination = UnloadedInventoryHandler.getInstance().getChestInventory(works.getLocation());
+        clear(destination);
+        destination.setItem(0, new ItemStackImpl(Material.IRON_INGOT, 3));
+
+        warehouseEffect.onCustomEvent(new RegionTickEvent(warehouse, warehouseType, false, false));
+
+        assertEquals("two cycles", 16, countItems(destination, Material.IRON_INGOT));
+        assertEquals(2, countItems(destination, Material.BIRCH_LOG));
+        assertEquals(52, countItems(shelf, Material.IRON_INGOT));
+        assertEquals(62, countItems(shelf, Material.BIRCH_LOG));
+        assertEquals(64, countItems(shelf, Material.COBBLESTONE));
+        assertTrue(works.getFailingUpkeeps().isEmpty());
+        clear(shelf);
+        clear(destination);
+    }
+
+    @Test
     public void warehouseShouldTidyTheRealItems() {
         TestUtil.world.setChunkLoaded(false);
         RegionType warehouseType = (RegionType) ItemManager.getInstance().getItemType("warehouse");
@@ -229,9 +274,13 @@ public class RegionEffectTests extends TestUtil {
     }
 
     private static int countPickaxes(CVInventory inventory) {
+        return countItems(inventory, Material.IRON_PICKAXE);
+    }
+
+    private static int countItems(CVInventory inventory, Material material) {
         int count = 0;
         for (ItemStack itemStack : inventory.getContents()) {
-            if (itemStack != null && itemStack.getType() == Material.IRON_PICKAXE) {
+            if (itemStack != null && itemStack.getType() == material) {
                 count += itemStack.getAmount();
             }
         }
