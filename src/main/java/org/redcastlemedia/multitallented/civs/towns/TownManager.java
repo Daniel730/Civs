@@ -78,7 +78,7 @@ public class TownManager {
             for (File file : townFolder.listFiles()) {
                 FileConfiguration config = new YamlConfiguration();
                 try {
-                    config.load(file);
+                    AsyncFileWriter.load(config, file);
 
                     loadTown(config, file);
                 } catch (Exception e) {
@@ -425,7 +425,7 @@ public class TownManager {
             townFolder.mkdir();
         }
         File townFile = new File(townFolder, townName + ".yml");
-        townFile.delete();
+        AsyncFileWriter.delete(townFile);
         Civs.logger.info(townFile.getName() + " was deleted");
     }
 
@@ -623,7 +623,7 @@ public class TownManager {
                 townFile.createNewFile();
             }
             FileConfiguration config = new YamlConfiguration();
-            config.load(townFile);
+            AsyncFileWriter.load(config, townFile);
 
 
             config.set("name", town.getName());
