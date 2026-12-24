@@ -52,7 +52,7 @@ public class PortCommand extends CivCommand {
 
         if (!configManager.getPortDuringCombat() && civilian.isInCombat()) {
             player.sendMessage(Civs.getPrefix() + localeManager.getTranslation(player,
-                    "in-combat"));
+                    "in-combat") + civilian.getCombatTimeLeft());
             return true;
         }
 
@@ -158,7 +158,7 @@ public class PortCommand extends CivCommand {
                 }
                 if (civilian.isInCombat()) {
                     p.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
-                            "in-combat"));
+                            "in-combat") + civilian.getCombatTimeLeft());
                     return;
                 }
 
