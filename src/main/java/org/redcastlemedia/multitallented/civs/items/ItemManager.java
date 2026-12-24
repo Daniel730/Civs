@@ -19,6 +19,7 @@ import org.redcastlemedia.multitallented.civs.localization.LocaleConstants;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.regions.RegionType;
 import org.redcastlemedia.multitallented.civs.regions.RegionUpkeep;
+import org.redcastlemedia.multitallented.civs.regions.ToolTiers;
 import org.redcastlemedia.multitallented.civs.skills.Skill;
 import org.redcastlemedia.multitallented.civs.skills.SkillManager;
 import org.redcastlemedia.multitallented.civs.spells.SpellType;
@@ -711,6 +712,7 @@ public class ItemManager {
                 }
                 upkeeps.add(regionUpkeep);
             }
+            ToolTiers.acceptBetterTools(upkeeps);
         }
         HashSet<String> townSet;
         if (config.isSet("towns")) {

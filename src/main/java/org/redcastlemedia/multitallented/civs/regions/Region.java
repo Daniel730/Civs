@@ -975,7 +975,6 @@ public class Region {
                     DebugLogger.inventoryModifications++;
                 }
                 Util.removeItems(regionUpkeep.getInputs(), inputChest);
-                Util.removeItems(consumableReagents, inputChest);
                 Util.damageItems(toolRequirements, inputChest);
 
                 containsReagents = Util.containsItems(consumableReagents, inputChest);

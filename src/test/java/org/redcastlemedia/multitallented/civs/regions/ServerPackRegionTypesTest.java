@@ -18,6 +18,7 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.AfterClass;
 import org.junit.Test;
@@ -125,5 +126,8 @@ public class ServerPackRegionTypesTest extends TestUtil {
             fail("Structure '" + structureName + "' references material(s) invalid on Paper 26.1.2:\n  "
                     + String.join("\n  ", unknownMaterials));
         }
+        String conveyor = regionType.getEffects().get("conveyor");
+        assertTrue("Structure '" + structureName + "' conveys an unknown item: " + conveyor,
+                conveyor == null || Material.matchMaterial(conveyor) != null);
     }
 }

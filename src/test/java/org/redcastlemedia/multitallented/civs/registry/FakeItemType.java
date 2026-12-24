@@ -62,6 +62,8 @@ final class FakeItemType implements ItemType {
                 Material.GOLDEN_PICKAXE, Material.GOLDEN_AXE);
         putDurability(131, Material.STONE_SHOVEL, Material.STONE_HOE, Material.STONE_SWORD,
                 Material.STONE_PICKAXE, Material.STONE_AXE);
+        putDurability(190, Material.COPPER_SHOVEL, Material.COPPER_HOE, Material.COPPER_SWORD,
+                Material.COPPER_PICKAXE, Material.COPPER_AXE);
         putDurability(250, Material.IRON_SHOVEL, Material.IRON_HOE, Material.IRON_SWORD,
                 Material.IRON_PICKAXE, Material.IRON_AXE);
         putDurability(1561, Material.DIAMOND_SHOVEL, Material.DIAMOND_HOE, Material.DIAMOND_SWORD,

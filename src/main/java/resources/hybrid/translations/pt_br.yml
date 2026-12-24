@@ -417,6 +417,7 @@ no-tp-out-of-town: Você não pode teletransportar fora de uma vila aliada
 jammer-redirect: "@{RED}[ALERTA] Seu teletransporte foi interceptado por $1"
 raid-target-inside-region: Você não pode definir um local dentro de uma região
 req-build-inside-town: Essa $1 precisa ser construída dentro de uma $2
+town-not-usable-yet: "@{RED}Se comprar agora, ainda não vai poder usar. Falta:"
 missing-region-requirements: Sua $1 esta com falta de construções requeridas
 friendly-fire: Você não pode atacar alguém da sua lista de amigos
 catapult-elytra-equipped: Você não pode atirar com uma catapulta usando um Élitro
