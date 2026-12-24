@@ -4,11 +4,12 @@ import org.bukkit.Bukkit;
 import org.redcastlemedia.multitallented.civs.Civs;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.logging.Level;
 
 /**
@@ -19,6 +20,9 @@ import java.util.logging.Level;
  */
 public final class AsyncFileWriter {
 
+    /** Newest content not on disk yet. Also the lock for every write, so only one happens at a time. */
+    private static final Map<File, String> PENDING = new HashMap<>();
+
     private AsyncFileWriter() {
 
     }
@@ -26,13 +30,30 @@ public final class AsyncFileWriter {
     /**
      * Writes {@code content} to {@code file} on a Bukkit async task, falling back to a
      * synchronous write if the plugin isn't currently enabled (e.g. during tests).
+     * Tasks may run in any order: whichever comes first writes the newest content, the others find nothing to do.
      */
     public static void writeAsync(File file, String content, String fileLabel) {
         if (Civs.getInstance() == null) {
             writeSync(file, content, fileLabel);
             return;
         }
-        Bukkit.getScheduler().runTaskAsynchronously(Civs.getInstance(), () -> writeSync(file, content, fileLabel));
+        queue(file, content);
+        Bukkit.getScheduler().runTaskAsynchronously(Civs.getInstance(), () -> writeQueued(file, fileLabel));
+    }
+
+    static void queue(File file, String content) {
+        synchronized (PENDING) {
+            PENDING.put(file, content);
+        }
+    }
+
+    static void writeQueued(File file, String fileLabel) {
+        synchronized (PENDING) {
+            String content = PENDING.get(file);
+            if (content != null) {
+                writeSync(file, content, fileLabel);
+            }
+        }
     }
 
     /**
@@ -41,10 +62,33 @@ public final class AsyncFileWriter {
      * plugin disable) that must complete before the JVM continues shutting down.
      */
     public static void writeSync(File file, String content, String fileLabel) {
-        try (Writer writer = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
-            writer.write(content);
-        } catch (IOException e) {
-            Civs.logger.log(Level.SEVERE, "Unable to write to " + fileLabel, e);
+        synchronized (PENDING) {
+            PENDING.remove(file);
+            try {
+                // Outside the folder of the file, whose loaders read everything they find there
+                Path temp = sibling(file, "tmp").resolve(file.getName());
+                Files.writeString(temp, content);
+                Files.move(temp, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                Civs.logger.log(Level.SEVERE, "Unable to write to " + fileLabel, e);
+            }
         }
+    }
+
+    /** Moves an unreadable file to the "broken" folder, so that somebody can still recover it. */
+    public static void setAside(File file) {
+        synchronized (PENDING) {
+            try {
+                Path kept = sibling(file, "broken").resolve(System.currentTimeMillis() + "-" + file.getName());
+                Files.move(file.toPath(), kept);
+                Civs.logger.log(Level.SEVERE, "Unreadable file kept in {0}", kept);
+            } catch (IOException e) {
+                Civs.logger.log(Level.SEVERE, "Unable to set aside " + file.getName(), e);
+            }
+        }
+    }
+
+    private static Path sibling(File file, String folder) throws IOException {
+        return Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath().resolveSibling(folder));
     }
 }

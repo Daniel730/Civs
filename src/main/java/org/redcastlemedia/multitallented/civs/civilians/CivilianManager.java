@@ -15,6 +15,7 @@ import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -247,7 +248,7 @@ public class CivilianManager {
         } catch (Exception ex) {
             Civs.logger.log(Level.SEVERE, "Unable to read " + uuid + ".yml", ex);
             if (civilianFile.exists()) {
-                civilianFile.delete();
+                AsyncFileWriter.setAside(civilianFile);
             }
             return createDefaultCivilian(uuid);
         }
@@ -291,7 +292,13 @@ public class CivilianManager {
         }
         FileConfiguration civConfig = new YamlConfiguration();
         try {
-            civConfig.load(civilianFile);
+            try {
+                civConfig.load(civilianFile);
+            } catch (InvalidConfigurationException unreadable) {
+                // Everything is written again below
+                AsyncFileWriter.setAside(civilianFile);
+                civConfig = new YamlConfiguration();
+            }
 
             civConfig.set("locale", civilian.getLocale());
             civConfig.set("hardship", civilian.getHardship());
