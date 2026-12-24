@@ -34,6 +34,9 @@ public final class FallbackConfigUtil {
             if (originalFile != null && originalFile.exists()) {
                 FileConfiguration configOverride = new YamlConfiguration();
                 configOverride.load(originalFile);
+                if (configOverride.isConfigurationSection("upkeep")) {
+                    config.set("upkeep", null);
+                }
                 for (String key : configOverride.getKeys(true)) {
                     if (configOverride.get(key) instanceof ConfigurationSection) {
                         continue;

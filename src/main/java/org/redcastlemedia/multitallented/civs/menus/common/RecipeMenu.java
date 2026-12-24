@@ -53,7 +53,13 @@ public class RecipeMenu extends CustomMenu {
                 String[] failingUpkeeps = recipe.replace("failing:", "").split(",");
                 for (String index : failingUpkeeps) {
                     if (!index.isEmpty()) {
-                        items.addAll(regionType.getUpkeeps().get(Integer.parseInt(index)).getInputs());
+                        int idx = Integer.parseInt(index);
+                        if (idx >= 0 && idx < regionType.getUpkeeps().size()) {
+                            var upkeep = regionType.getUpkeeps().get(idx);
+                            items.addAll(upkeep.getReagents());
+                            items.addAll(upkeep.getTools());
+                            items.addAll(upkeep.getInputs());
+                        }
                     }
                 }
             }

@@ -17,6 +17,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.redcastlemedia.multitallented.civs.ItemStackImpl;
 import org.redcastlemedia.multitallented.civs.TestUtil;
+import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
 import org.redcastlemedia.multitallented.civs.util.Constants;
 
@@ -61,5 +62,37 @@ public class RegionInputChestFilterTests extends TestUtil {
         assertTrue(RegionInputChestFilter.isAllowedInInput(region, new ItemStackImpl(Material.BONE_MEAL, 4)));
         assertFalse(RegionInputChestFilter.isAllowedInInput(region, new ItemStackImpl(Material.DIRT, 1)));
         assertTrue(RegionInputChestFilter.isAllowedInInput(region, new ItemStack(Material.AIR)));
+    }
+
+    @Test
+    public void jadeShopRejectsVanillaEmeraldAndAcceptsJade() {
+        FileConfiguration config = new YamlConfiguration();
+        config.set("groups", new ArrayList<>(java.util.List.of("tradeshop")));
+        config.set("build-radius", 2);
+        config.set("period", "daily");
+        config.set("upkeep.0.input", new ArrayList<>(java.util.List.of("EMERALD.jade*16")));
+        config.set("upkeep.0.payout", 1000);
+        ItemManager.getInstance().loadRegionType(config, "filter_jade_shop");
+
+        Location center = new Location(world, 6120, 64, 6120);
+        HashMap<UUID, String> owners = new HashMap<>();
+        owners.put(new UUID(1, 7), Constants.OWNER);
+        Region region = new Region("filter_jade_shop", owners, center, new int[] {5, 5, 5, 5, 5, 5}, new HashMap<>(), 0);
+
+        ItemStack vanillaEmerald = new ItemStackImpl(Material.EMERALD, 16);
+        CVItem jadeReq = CVItem.createCVItemFromString("EMERALD.jade");
+        ItemStack jadeItem = jadeReq.createItemStack();
+
+        assertFalse("Vanilla emerald must be rejected by jade_shop",
+                RegionInputChestFilter.isAllowedInInput(region, vanillaEmerald));
+        assertTrue("Custom Jade item must be accepted by jade_shop",
+                RegionInputChestFilter.isAllowedInInput(region, jadeItem));
+
+        String hint = RegionInputChestFilter.formatAllowedItemsHint(
+                RegionInputChestFilter.getAllowedInputItems(region));
+        assertTrue("Hint should show custom display name instead of raw material, got: " + hint,
+                !hint.equalsIgnoreCase("emerald") && !hint.isEmpty());
+        assertTrue("Hint should contain stripped display name, got: " + hint,
+                hint.contains(org.bukkit.ChatColor.stripColor(jadeReq.getDisplayName()).trim()));
     }
 }
