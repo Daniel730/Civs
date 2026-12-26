@@ -14,12 +14,12 @@ exp-per-use: 25
 
 conditions:
   cooldown: 45000
-  mana: 60
+  mana: 45
 
 components:
   1:
     yield:
-      mana: -60
+      mana: -45
       cooldown: 45000
       sound: BLOCK_METAL_BREAK
       duration:
