@@ -1263,7 +1263,7 @@ potion_invis-desc: "Mana: 50 Recarga: 75s Cria uma poção de invisibilidade est
 potion_weakness-name: "Poção: Fraqueza"
 potion_weakness-desc: "Mana: 50 Recarga: 75s Cria uma poção de fraqueza."
 petrify-name: Petrificar
-petrify-desc: "Mana: 60 Recarga: 45s Limpa você de efeitos, enraíza e você se torna
+petrify-desc: "Mana: 45 Recarga: 45s Limpa você de efeitos, enraíza e você se torna
   invulnerável por 10 segundos."
 evaporate-name: Evaporar
 evaporate-desc: "Mana: 10 Recarga: 5s Alcance: 30 Esvazia um balde ou poção que um inimigo
