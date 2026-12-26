@@ -55,6 +55,7 @@ import org.redcastlemedia.multitallented.civs.chat.ChatChannelConfig;
 import org.redcastlemedia.multitallented.civs.chat.ChatManager;
 import org.redcastlemedia.multitallented.civs.events.RegionCreatedEvent;
 import org.redcastlemedia.multitallented.civs.events.RegionDestroyedEvent;
+import org.redcastlemedia.multitallented.civs.items.BlueprintStorage;
 import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
@@ -288,7 +289,7 @@ public class CivilianListener implements Listener {
         Civilian civilian = CivilianManager.getInstance().getCivilian(player.getUniqueId());
         boolean hasBlueprintsMenuOpen = MenuManager.getInstance().hasMenuOpen(civilian.getUuid(), "blueprints");
         if (hasBlueprintsMenuOpen) {
-            double price = civItem.getPrice(civilian);
+            double price = civItem.getPrice(civilian) * itemStack.getAmount();
             if (Civs.econ != null && price > 0) {
                 Civs.econ.depositPlayer(player, price);
                 player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
@@ -298,14 +299,29 @@ public class CivilianListener implements Listener {
         }
         String itemName = civItem.getProcessedName();
         player.closeInventory();
-        if (civilian.getStashItems().containsKey(itemName)) {
-            civilian.getStashItems().put(itemName, civilian.getStashItems().get(itemName) + 1);
-        } else {
-            civilian.getStashItems().put(itemName, 1);
-        }
+        BlueprintStorage.add(civilian, itemName, itemStack.getAmount());
         CivilianManager.getInstance().saveCivilian(civilian);
         MenuManager.clearHistory(player.getUniqueId());
         MenuManager.openMenuFromString(civilian, "blueprints");
+        return true;
+    }
+
+    /**
+     * Sends a Civs item back to its owner's store when they die. Unlike a drop by hand it opens no menu, because
+     * with the menu open the next item would be sold.
+     */
+    public static boolean storeOnDeath(ItemStack itemStack, Player player) {
+        if (ConfigManager.getInstance().getAllowSharingCivsItems() ||
+                !CVItem.isCivsItem(itemStack)) {
+            return false;
+        }
+        CivItem civItem = CivItem.getFromItemStack(itemStack);
+        if (civItem == null) {
+            return false;
+        }
+        Civilian civilian = CivilianManager.getInstance().getCivilian(player.getUniqueId());
+        BlueprintStorage.add(civilian, civItem.getProcessedName(), itemStack.getAmount());
+        CivilianManager.getInstance().saveCivilian(civilian);
         return true;
     }
 
@@ -826,8 +842,8 @@ public class CivilianListener implements Listener {
     }
 
     private void denyInputItem(Player player, Region region) {
-        String hint = RegionInputChestFilter.formatAllowedHint(
-                RegionInputChestFilter.getAllowedInputMaterials(region));
+        String hint = RegionInputChestFilter.formatAllowedItemsHint(
+                RegionInputChestFilter.getAllowedInputItems(region));
         player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance()
                 .getTranslation(player, LocaleConstants.REGION_INPUT_ITEM_DENIED)
                 .replace("$1", hint.isEmpty() ? "?" : hint));

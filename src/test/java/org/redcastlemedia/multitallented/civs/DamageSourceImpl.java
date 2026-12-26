@@ -1,5 +1,8 @@
 package org.redcastlemedia.multitallented.civs;
 
+import java.util.function.Consumer;
+
+import net.kyori.adventure.pointer.Pointers;
 import org.bukkit.Location;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
@@ -18,6 +21,7 @@ public class DamageSourceImpl implements DamageSource {
     private Entity causingEntity;
     private Entity directEntity;
     private Location damageLocation;
+    private Pointers damageContext = Pointers.empty();
 
     public DamageSourceImpl(DamageType damageType) {
         this.damageType = damageType;
@@ -66,6 +70,11 @@ public class DamageSourceImpl implements DamageSource {
         return false;
     }
 
+    @Override
+    public Pointers getDamageContext() {
+        return damageContext;
+    }
+
     public static class Builder implements DamageSource.Builder {
         private final DamageSourceImpl instance;
 
@@ -88,6 +97,14 @@ public class DamageSourceImpl implements DamageSource {
         @Override
         public DamageSource.Builder withDamageLocation(Location location) {
             instance.damageLocation = location;
+            return this;
+        }
+
+        @Override
+        public DamageSource.Builder withDamageContext(Consumer<Pointers.Builder> consumer) {
+            Pointers.Builder builder = Pointers.builder();
+            consumer.accept(builder);
+            instance.damageContext = builder.build();
             return this;
         }
 

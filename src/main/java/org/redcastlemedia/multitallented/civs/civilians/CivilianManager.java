@@ -15,6 +15,7 @@ import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -158,7 +159,7 @@ public class CivilianManager {
         }
         FileConfiguration civConfig = new YamlConfiguration();
         try {
-            civConfig.load(civilianFile);
+            AsyncFileWriter.load(civConfig, civilianFile);
 
             ItemManager itemManager = ItemManager.getInstance();
             Map<String, Integer> items = itemManager.loadCivItems(civConfig);
@@ -247,7 +248,7 @@ public class CivilianManager {
         } catch (Exception ex) {
             Civs.logger.log(Level.SEVERE, "Unable to read " + uuid + ".yml", ex);
             if (civilianFile.exists()) {
-                civilianFile.delete();
+                AsyncFileWriter.setAside(civilianFile);
             }
             return createDefaultCivilian(uuid);
         }
@@ -291,7 +292,13 @@ public class CivilianManager {
         }
         FileConfiguration civConfig = new YamlConfiguration();
         try {
-            civConfig.load(civilianFile);
+            try {
+                AsyncFileWriter.load(civConfig, civilianFile);
+            } catch (InvalidConfigurationException unreadable) {
+                // Everything is written again below
+                AsyncFileWriter.setAside(civilianFile);
+                civConfig = new YamlConfiguration();
+            }
 
             civConfig.set("locale", civilian.getLocale());
             civConfig.set("hardship", civilian.getHardship());
@@ -393,7 +400,7 @@ public class CivilianManager {
         if (!playerFile.exists()) {
             return;
         }
-        playerFile.delete();
+        AsyncFileWriter.delete(playerFile);
     }
 
     public boolean civilianIsWarEnabled(Civilian civilian) {

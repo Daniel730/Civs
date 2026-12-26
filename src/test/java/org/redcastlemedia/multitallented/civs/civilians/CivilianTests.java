@@ -15,6 +15,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.junit.Before;
 import org.junit.Test;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.TestUtil;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
@@ -115,5 +116,15 @@ public class CivilianTests extends TestUtil {
 
     public static void loadCivilian(Player player) {
         CivilianManager.getInstance().loadCivilian(player);
+    }
+
+    @Test
+    public void combatRefusalShouldTellHowLongIsLeft() {
+        Civilian civilian = CivilianManager.getInstance().getCivilian(TestUtil.player.getUniqueId());
+        int tag = ConfigManager.getInstance().getCombatTagDuration();
+        civilian.setLastDamage(System.currentTimeMillis());
+        assertTrue(java.util.Set.of(" (" + tag + "s)", " (" + (tag - 1) + "s)").contains(civilian.getCombatTimeLeft()));
+        civilian.setLastDamage(System.currentTimeMillis() - tag * 1000L);
+        assertEquals(" (1s)", civilian.getCombatTimeLeft());
     }
 }

@@ -9,12 +9,15 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.redcastlemedia.multitallented.civs.Civs;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.civclass.ClassManager;
 import org.redcastlemedia.multitallented.civs.civclass.ClassType;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
+import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.menus.CivsMenu;
 import org.redcastlemedia.multitallented.civs.menus.CustomMenu;
 import org.redcastlemedia.multitallented.civs.menus.MenuIcon;
@@ -89,6 +92,15 @@ public class ClassTypeListMenu extends CustomMenu {
     @Override
     public boolean doActionAndCancel(Civilian civilian, String actionString, ItemStack itemStack) {
         if ("switch-class".equals(actionString)) {
+            if (ConfigManager.getInstance().isExternalClassManagement()) {
+                Player player = Bukkit.getPlayer(civilian.getUuid());
+                if (player != null) {
+                    player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
+                            "class-managed-externally"));
+                    MenuManager.getInstance().openMenu(player, Constants.CLASS, new HashMap<>());
+                }
+                return true;
+            }
             ClassType classType = ((HashMap<ItemStack, ClassType>) MenuManager.getData(civilian.getUuid(), "classMap"))
                     .get(itemStack);
             if (!ItemManager.getInstance().hasItemUnlocked(civilian, classType)) {

@@ -118,6 +118,7 @@ public class ConfigManager {
     boolean allowFoodHealInCombat;
     long townGracePeriod;
     boolean useClassesAndSpells;
+    boolean externalClassManagement;
     Map<String, List<String>> customItemDescriptions;
     @Getter
     Material townRingMat;
@@ -321,6 +322,7 @@ public class ConfigManager {
     public boolean getFoodHealInCombat() { return allowFoodHealInCombat; }
     public long getTownGracePeriod() { return townGracePeriod; }
     public boolean getUseClassesAndSpells() { return useClassesAndSpells; }
+    public boolean isExternalClassManagement() { return externalClassManagement; }
     public int getLineBreakLength(String locale) {
         return lineLengthMap.getOrDefault(locale, lineBreakLength);
     }
@@ -438,7 +440,7 @@ public class ConfigManager {
             shieldFeedbackSound = config.getBoolean("shield-feedback-sound", true);
             hovelBankActionBar = config.getBoolean("hovel-bank-action-bar", true);
             manaHudMode = ManaHudMode.fromConfig(config.getString("mana-hud", "auto"));
-            regionUpkeepChatTips = config.getBoolean("region-upkeep-chat-tips", true);
+            regionUpkeepChatTips = config.getBoolean("region-upkeep-chat-tips", false);
             regionUpkeepTipCooldownSeconds = Math.max(30,
                     config.getInt("region-upkeep-tip-cooldown-seconds", 300));
             turretFireParticles = config.getBoolean("turret-fire-particles", true);
@@ -446,6 +448,8 @@ public class ConfigManager {
             customMobBossBarPreview = config.getBoolean("custom-mob-boss-bar-preview", true);
             customMobBossBarPreviewSeconds = Math.max(1,
                     config.getInt("custom-mob-boss-bar-preview-seconds", 5));
+            customMobRegionSpawnCooldownSeconds = Math.max(0,
+                    config.getInt("custom-mob-region-spawn-cooldown-seconds", 300));
             farmOutputParticles = config.getBoolean("farm-output-particles", false);
             denyArrowTurretShootAtMobs = config.getBoolean("disable-arrow-turret-shooting-at-mobs", false);
             portMana = config.getInt("port.mana", 0);
@@ -476,6 +480,7 @@ public class ConfigManager {
             combatTagEnabled = config.getBoolean("combat-tag-enabled", true);
             useWarEnabled = config.getBoolean("use-war-enabled", true);
             useClassesAndSpells = config.getBoolean("use-classes-and-spells", false);
+            externalClassManagement = config.getBoolean("external-class-management", false);
             getGovSettings(config);
             maxTax = config.getDouble("max-town-tax", 50);
             daysBetweenVotes = config.getInt("days-between-elections", 7);
@@ -745,7 +750,7 @@ public class ConfigManager {
         shieldFeedbackSound = true;
         hovelBankActionBar = true;
         manaHudMode = ManaHudMode.AUTO;
-        regionUpkeepChatTips = true;
+        regionUpkeepChatTips = false;
         regionUpkeepTipCooldownSeconds = 300;
         turretFireParticles = true;
         customMobSpawnParticles = true;

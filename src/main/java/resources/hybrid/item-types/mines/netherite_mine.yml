@@ -29,20 +29,18 @@ effects:
  - block_build
  - block_liquid
  - block_fire
- - conveyor:NETHERITE
+ - conveyor:NETHERITE_INGOT
 
 period: 3600 # 1 hour
 upkeep:
  0:
-   input:
+   tools:
      - DIAMOND_PICKAXE
    output:
      - NETHERITE_INGOT*1
  1:
-   reagents:
+   tools:
      - NETHERITE_PICKAXE
-   input:
-     - DIAMOND_PICKAXE
    output:
      - NETHERITE_INGOT*2
 

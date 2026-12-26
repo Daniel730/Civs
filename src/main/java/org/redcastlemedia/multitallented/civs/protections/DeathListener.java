@@ -78,7 +78,7 @@ public class DeathListener implements Listener {
             if (civilian.isInCombat()) {
                 event.setCancelled(true);
                 player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
-                        "in-combat"));
+                        "in-combat") + civilian.getCombatTimeLeft());
                 return;
             }
         }
@@ -495,7 +495,7 @@ public class DeathListener implements Listener {
 
         ArrayList<ItemStack> removeMe = new ArrayList<>();
         for (ItemStack is : event.getDrops()) {
-            if (CivilianListener.checkDroppedItem(is, player)) {
+            if (CivilianListener.storeOnDeath(is, player)) {
                 removeMe.add(is);
             }
         }

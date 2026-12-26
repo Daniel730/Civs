@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.redcastlemedia.multitallented.civs.Civs;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.civclass.CivClass;
 import org.redcastlemedia.multitallented.civs.civclass.ClassManager;
 import org.redcastlemedia.multitallented.civs.civclass.ClassType;
@@ -22,6 +23,7 @@ import org.redcastlemedia.multitallented.civs.menus.CivsMenu;
 import org.redcastlemedia.multitallented.civs.menus.CustomMenu;
 import org.redcastlemedia.multitallented.civs.menus.MenuIcon;
 import org.redcastlemedia.multitallented.civs.menus.MenuManager;
+import org.redcastlemedia.multitallented.civs.spells.SpellManager;
 import org.redcastlemedia.multitallented.civs.spells.SpellType;
 import org.redcastlemedia.multitallented.civs.spells.SpellUtil;
 import org.redcastlemedia.multitallented.civs.util.Constants;
@@ -96,13 +98,19 @@ public class ClassMenu extends CustomMenu {
                         "level-up-max")));
                 return cvItem.createItemStack();
             }
+        } else if (("destroy".equals(menuIcon.getKey()) || "change-class".equals(menuIcon.getKey())
+                || "allowed-items".equals(menuIcon.getKey()))
+                && ConfigManager.getInstance().isExternalClassManagement()) {
+            return new ItemStack(Material.AIR);
         } else if ("destroy".equals(menuIcon.getKey()) && civilian.getCivClasses().size() < 2) {
             return new ItemStack(Material.AIR);
         } else if (menuIcon.getKey().startsWith("spell^")) {
             int length = menuIcon.getKey().length();
             CivClass civClass = (CivClass) MenuManager.getData(civilian.getUuid(), Constants.CLASS);
             int index = Integer.parseInt(menuIcon.getKey().substring(length - 1, length));
-            if ((index - 1) * 6 > civClass.getLevel()) {
+            ClassType classType = (ClassType) ItemManager.getInstance().getItemType(civClass.getType());
+            if (!classType.getSpellSlots().containsKey(index)
+                    || SpellManager.slotLevel(index, classType.getMaxLevel()) > civClass.getLevel()) {
                 return new ItemStack(Material.AIR);
             }
             int mappedIndex = civClass.getSpellSlotOrder().getOrDefault(index, index);

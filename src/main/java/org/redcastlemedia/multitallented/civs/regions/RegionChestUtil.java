@@ -2,8 +2,11 @@ package org.redcastlemedia.multitallented.civs.regions;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
+import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -14,6 +17,8 @@ import org.redcastlemedia.multitallented.civs.items.CVInventory;
 import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
 import org.redcastlemedia.multitallented.civs.items.UnloadedInventoryHandler;
+import org.redcastlemedia.multitallented.civs.towns.Town;
+import org.redcastlemedia.multitallented.civs.towns.TownManager;
 import org.redcastlemedia.multitallented.civs.util.Util;
 
 /**
@@ -140,7 +145,7 @@ public final class RegionChestUtil {
                 && a.getBlockZ() == b.getBlockZ();
     }
 
-    /** Lowest remaining durability % among required tools in the input chest (-1 if none required). */
+    /** Lowest remaining durability % among the best runnable tool tier in the input chest (-1 if none required). */
     public static int getLowestToolDurabilityPercent(Region region) {
         if (!isFarmRegion(region)) {
             return -1;
@@ -153,16 +158,20 @@ public final class RegionChestUtil {
         if (chest == null || !chest.isValid()) {
             return -1;
         }
-        int lowestPercent = 100;
-        boolean found = false;
+        int bestUpkeepPercent = -1;
         for (RegionUpkeep upkeep : regionType.getUpkeeps()) {
             List<List<CVItem>> toolReqs = Util.mergeToolRequirements(upkeep.getReagents(), upkeep.getTools());
+            int upkeepLowestPercent = 100;
+            boolean upkeepHasDurableTool = false;
             for (List<CVItem> orGroup : toolReqs) {
+                int groupBestPercent = 0;
+                boolean groupHasDurableTool = false;
                 for (CVItem req : orGroup) {
                     int maxDurability = req.getMat().getMaxDurability();
                     if (maxDurability <= 0) {
                         continue;
                     }
+                    groupHasDurableTool = true;
                     int bestRemaining = 0;
                     for (ItemStack stack : chest.getContents()) {
                         if (stack == null || !(stack.getItemMeta() instanceof Damageable damageable)) {
@@ -172,28 +181,90 @@ public final class RegionChestUtil {
                             bestRemaining = Math.max(bestRemaining, maxDurability - damageable.getDamage());
                         }
                     }
-                    if (bestRemaining == 0) {
-                        return 0;
-                    }
-                    found = true;
-                    int percent = (int) Math.round(100.0 * bestRemaining / maxDurability);
-                    lowestPercent = Math.min(lowestPercent, percent);
+                    int percent = bestRemaining <= 0 ? 0 : (int) Math.round(100.0 * bestRemaining / maxDurability);
+                    groupBestPercent = Math.max(groupBestPercent, percent);
+                }
+                if (groupHasDurableTool) {
+                    upkeepHasDurableTool = true;
+                    upkeepLowestPercent = Math.min(upkeepLowestPercent, groupBestPercent);
                 }
             }
+            if (upkeepHasDurableTool) {
+                bestUpkeepPercent = Math.max(bestUpkeepPercent, upkeepLowestPercent);
+            }
         }
-        return found ? lowestPercent : -1;
+        return bestUpkeepPercent;
+    }
+
+    /**
+     * True when a region should be shown as stopped right now. If its chunk is loaded
+     * and at least one upkeep already has its items, power, and output space, it is
+     * treated as running even before the next scheduled tick clears failingUpkeeps.
+     */
+    public static boolean isEffectivelyStopped(Region region, RegionType regionType) {
+        if (region == null || regionType == null || regionType.getUpkeeps().isEmpty()) {
+            return false;
+        }
+        if (!region.getMissingBlocks().isEmpty()) {
+            return true;
+        }
+        if (region.getFailingUpkeeps().size() < regionType.getUpkeeps().size()) {
+            return false;
+        }
+        if (!Util.isChunkLoadedAt(region.getLocation())) {
+            return true;
+        }
+        CVInventory inputChest = getInputChest(region);
+        for (RegionUpkeep upkeep : regionType.getUpkeeps()) {
+            List<List<CVItem>> consumables = Util.consumableReagents(upkeep.getReagents());
+            List<List<CVItem>> tools = Util.mergeToolRequirements(upkeep.getReagents(), upkeep.getTools());
+            boolean emptyUpkeep = consumables.isEmpty() && tools.isEmpty()
+                    && upkeep.getInputs().isEmpty() && upkeep.getOutputs().isEmpty()
+                    && upkeep.getPowerOutput() == 0 && upkeep.getPowerInput() == 0
+                    && upkeep.getPowerReagent() == 0
+                    && upkeep.getPayout() == 0 && upkeep.getBankPayout() == 0
+                    && (upkeep.getCommand() == null || upkeep.getCommand().isEmpty());
+            if (emptyUpkeep) {
+                continue;
+            }
+            boolean needsItems = !consumables.isEmpty() || !tools.isEmpty() || !upkeep.getInputs().isEmpty();
+            if (needsItems && (inputChest == null || !inputChest.isValid())) {
+                continue;
+            }
+            if (needsItems && (!Util.containsItems(consumables, inputChest)
+                    || !Util.containsTools(tools, inputChest)
+                    || !Util.containsItems(upkeep.getInputs(), inputChest))) {
+                continue;
+            }
+            int powerReq = Math.max(upkeep.getPowerReagent(), upkeep.getPowerInput());
+            if (powerReq > 0) {
+                Town town = TownManager.getInstance().getTownAt(region.getLocation());
+                if (town == null || town.getPower() < powerReq) {
+                    continue;
+                }
+            }
+            if (!upkeep.getOutputs().isEmpty()) {
+                ItemStack[] output = Util.getItems(upkeep.getOutputs());
+                CVInventory outputChest = findOutputChest(region, output);
+                if (outputChest == null || !outputChest.checkAddItems(output).isEmpty()) {
+                    continue;
+                }
+            }
+            return false;
+        }
+        return true;
     }
 
     /** Material names still missing from the input chest for failing upkeep cycles. */
     public static List<String> summarizeMissingUpkeepMaterials(Region region, RegionType regionType) {
-        List<String> missing = new ArrayList<>();
+        Set<String> missing = new LinkedHashSet<>();
         if (region == null || regionType == null || region.getFailingUpkeeps().isEmpty()) {
-            return missing;
+            return new ArrayList<>();
         }
         CVInventory chest = getInputChest(region);
         if (chest == null || !chest.isValid()) {
             missing.add("CHEST");
-            return missing;
+            return new ArrayList<>(missing);
         }
         for (Integer index : region.getFailingUpkeeps()) {
             if (index >= regionType.getUpkeeps().size()) {
@@ -212,13 +283,21 @@ public final class RegionChestUtil {
                 missing.add(labelFirstMaterial(upkeep.getInputs()));
             }
         }
-        return missing;
+        return new ArrayList<>(missing);
     }
 
     private static String labelFirstMaterial(List<List<CVItem>> groups) {
         if (groups == null || groups.isEmpty() || groups.get(0).isEmpty()) {
             return "?";
         }
-        return groups.get(0).get(0).getMat().name();
+        CVItem item = groups.get(0).get(0);
+        String displayName = item.getDisplayName();
+        if (displayName != null && !displayName.isBlank()) {
+            String stripped = ChatColor.stripColor(displayName).trim();
+            if (!stripped.isEmpty()) {
+                return stripped;
+            }
+        }
+        return item.getMat().name();
     }
 }

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
@@ -30,6 +31,7 @@ import org.redcastlemedia.multitallented.civs.regions.Region;
 import org.redcastlemedia.multitallented.civs.regions.RegionManager;
 import org.redcastlemedia.multitallented.civs.regions.RegionType;
 import org.redcastlemedia.multitallented.civs.regions.RegionsTests;
+import org.redcastlemedia.multitallented.civs.regions.effects.HousingEffect;
 import org.redcastlemedia.multitallented.civs.util.Constants;
 
 public class TownTests extends TestUtil {
@@ -81,6 +83,26 @@ public class TownTests extends TestUtil {
         RegionsTests.createNewRegion("command_tent", player2.getUniqueId(), new Location(world, 1000, 0, 0));
         TownManager.getInstance().checkAllTownsForWarEnabled();
         assertTrue(town.isWarEnabledToday());
+    }
+
+    @Test
+    public void upgradeObstaclesShouldNameWhatTheOwnersTownLacks() {
+        loadTownTypeHamlet2();
+        loadTownTypeTribeWithFarmRequirement();
+        loadRegionTypeFarmGroup();
+        TownType tribe = (TownType) ItemManager.getInstance().getItemType("tribe");
+        Civilian civilian = CivilianManager.getInstance().getCivilian(player.getUniqueId());
+
+        assertEquals("no town to upgrade", 1, TownManager.getInstance()
+                .getUpgradeObstacles(player, civilian, tribe).size());
+
+        loadTown("Ready", "hamlet2", new Location(world, 0, 0, 0));
+        List<String> obstacles = TownManager.getInstance().getUpgradeObstacles(player, civilian, tribe);
+        assertEquals(1, obstacles.size());
+        assertTrue(obstacles.get(0), obstacles.get(0).startsWith("1x "));
+
+        RegionsTests.createNewRegion("wheat_farm", new Location(world, 10, 0, 0));
+        assertTrue(TownManager.getInstance().getUpgradeObstacles(player, civilian, tribe).isEmpty());
     }
 
     @Test
@@ -239,9 +261,14 @@ public class TownTests extends TestUtil {
         when(block.getLocation()).thenReturn(regionLocation);
         BlockBreakEvent blockBreakEvent = new BlockBreakEvent(block, TestUtil.player);
         CivilianListener civilianListener = new CivilianListener();
-        protectionHandler.onBlockBreak(blockBreakEvent);
-        if (!blockBreakEvent.isCancelled()) {
-            civilianListener.onCivilianBlockBreak(blockBreakEvent);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(blockBreakEvent);
+            if (!blockBreakEvent.isCancelled()) {
+                civilianListener.onCivilianBlockBreak(blockBreakEvent);
+            }
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
         }
         assertNull(regionManager.getRegionAt(regionLocation));
         assertTrue(TownManager.getInstance().getTowns().isEmpty());
@@ -272,9 +299,14 @@ public class TownTests extends TestUtil {
         when(block.getLocation()).thenReturn(regionLocation);
         BlockBreakEvent blockBreakEvent = new BlockBreakEvent(block, TestUtil.player);
         CivilianListener civilianListener = new CivilianListener();
-        protectionHandler.onBlockBreak(blockBreakEvent);
-        if (!blockBreakEvent.isCancelled()) {
-            civilianListener.onCivilianBlockBreak(blockBreakEvent);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(blockBreakEvent);
+            if (!blockBreakEvent.isCancelled()) {
+                civilianListener.onCivilianBlockBreak(blockBreakEvent);
+            }
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
         }
         assertNull(regionManager.getRegionAt(regionLocation));
         assertTrue(TownManager.getInstance().getTowns().isEmpty());
@@ -308,9 +340,14 @@ public class TownTests extends TestUtil {
         when(block.getLocation()).thenReturn(regionLocation);
         BlockBreakEvent blockBreakEvent = new BlockBreakEvent(block, TestUtil.player);
         CivilianListener civilianListener = new CivilianListener();
-        protectionHandler.onBlockBreak(blockBreakEvent);
-        if (!blockBreakEvent.isCancelled()) {
-            civilianListener.onCivilianBlockBreak(blockBreakEvent);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(blockBreakEvent);
+            if (!blockBreakEvent.isCancelled()) {
+                civilianListener.onCivilianBlockBreak(blockBreakEvent);
+            }
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
         }
         assertNull(regionManager.getRegionAt(regionLocation));
         assertTrue(TownManager.getInstance().getTowns().isEmpty());
@@ -551,6 +588,50 @@ public class TownTests extends TestUtil {
         assertEquals(550, TownManager.getInstance().getTown("test").getMaxPower());
     }
 
+    @Test
+    public void readyMadeHousesShouldHelpTheTownGrow() {
+        Town town = townThatNeedsPeople(3);
+
+        TownManager.getInstance().placeTown(TestUtil.player, "test", town);
+        assertEquals("hamlet2", TownManager.getInstance().getTown("test").getType());
+
+        town.setExternalResidents(2);
+        TownManager.getInstance().placeTown(TestUtil.player, "test", town);
+
+        Town grown = TownManager.getInstance().getTown("test");
+        assertEquals("tribe", grown.getType());
+        assertEquals(2, grown.getExternalResidents());
+    }
+
+    @Test
+    public void readyMadeHousesShouldNotUseUpHousing() {
+        loadTownTypeHamlet2();
+        Town town = loadTown("test", "hamlet2", new Location(world, 0.5, 0.5, 0.5));
+        town.setExternalResidents(12);
+
+        assertEquals(1, town.getPopulation());
+        assertEquals(13, town.getGrowthPopulation());
+        assertTrue(town.getPopulation() < town.getHousing());
+    }
+
+    private Town townThatNeedsPeople(int people) {
+        loadTownTypeHamlet2();
+        FileConfiguration config = new YamlConfiguration();
+        config.set("name", "Tribe");
+        config.set("type", "town");
+        config.set("build-radius", 25);
+        config.set("child", "hamlet2");
+        config.set("child-population", people);
+        config.set("power", 100);
+        config.set("max-power", 500);
+        ItemManager.getInstance().loadTownType(config, "tribe");
+        addGovernmentType(new Government("DICTATORSHIP", GovernmentType.DICTATORSHIP,
+                new HashSet<>(), null, new ArrayList<>(), true));
+        Town town = loadTown("test", "hamlet2", new Location(world, 0.5, 0.5, 0.5));
+        town.setGovernmentType("DICTATORSHIP");
+        return town;
+    }
+
     public static Town loadTown(String name, String type, Location location) {
         HashMap<UUID, String> owners = new HashMap<>();
         owners.put(TestUtil.player.getUniqueId(), Constants.OWNER);
@@ -630,6 +711,32 @@ public class TownTests extends TestUtil {
         config.set("build-radius", 25);
         ItemManager.getInstance().loadTownType(config, "tribe");
     }
+    @Test
+    public void evolvedPowerPreservesAndClampsPower() {
+        assertEquals(2500, TownManager.evolvedPower(2500, 1200, 3300));
+        assertEquals(1200, TownManager.evolvedPower(600, 1200, 3300));
+        assertEquals(3300, TownManager.evolvedPower(5000, 1200, 3300));
+    }
+
+    @Test
+    public void destroyingLastHousingRegionDropsHousingToZero() {
+        Town town = TownTests.loadTown("HousingTown", "hamlet", new Location(world, 0, 0, 0));
+        town.setHousing(2);
+        HashMap<String, String> effects = new HashMap<>();
+        effects.put(HousingEffect.KEY, "2");
+        Region region = mock(Region.class);
+        when(region.getEffects()).thenReturn(effects);
+        when(region.getLocation()).thenReturn(new Location(world, 0, 0, 0));
+
+        HousingEffect housingEffect = new HousingEffect();
+        housingEffect.destroyRegionHandler(region);
+        assertEquals(0, town.getHousing());
+
+        town.setHousing(1);
+        housingEffect.destroyRegionHandler(region);
+        assertEquals(0, town.getHousing());
+    }
+
     public static void addGovernmentType(Government government) {
         GovernmentManager.getInstance().addGovernment(government);
     }

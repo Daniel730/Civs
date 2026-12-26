@@ -1,5 +1,9 @@
 package org.redcastlemedia.multitallented.civs.regions;
 
+import org.redcastlemedia.multitallented.civs.stats.StatManager;
+import org.redcastlemedia.multitallented.civs.stats.StatTotals;
+import org.redcastlemedia.multitallented.civs.stats.TerritorialStat;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -257,11 +261,11 @@ public class Region {
             calendar.set(Calendar.SECOND, 0);
             calendar.set(Calendar.MINUTE, 0);
             calendar.set(Calendar.HOUR_OF_DAY, 0);
-            return ((86400000 + calendar.getTimeInMillis() - System.currentTimeMillis()) / 50) / 1000;
+            return Math.max(0L, (86400000 + calendar.getTimeInMillis() - System.currentTimeMillis()) / 1000);
         }
 
         long difference = new Date().getTime() - lastTick;
-        long remainingCooldown = ((regionType.getPeriod()*1000 - difference) / 1000);
+        long remainingCooldown = ((applyOwnerBuildSpeed(regionType.getPeriod())*1000 - difference) / 1000);
         return remainingCooldown < 0 ? 0 : remainingCooldown;
     }
 
@@ -737,7 +741,28 @@ public class Region {
                     .getGovernment(town.getGovernmentType()));
         }
 
+        period = applyOwnerBuildSpeed(period);
         return lastTick + period * 1000 < new Date().getTime();
+    }
+
+    /**
+     * Territorial perk {@code build_speed}: the fastest online owner shortens the production
+     * period (0.05 = 5% faster). Capped at 50% so a region never ticks more than twice as often.
+     */
+    long applyOwnerBuildSpeed(long period) {
+        double best = 0;
+        for (UUID ownerId : getOwners()) {
+            if (Bukkit.getPlayer(ownerId) == null) {
+                continue;
+            }
+            StatTotals totals = StatManager.getInstance().getStatTotals(ownerId, TerritorialStat.BUILD_SPEED);
+            double speed = 1 - (1 - totals.getAddTotal()) / Math.max(0.01, totals.getMultiplyTotal());
+            best = Math.max(best, speed);
+        }
+        if (best <= 0) {
+            return period;
+        }
+        return Math.max(1, Math.round(period * (1 - Math.min(0.5, best))));
     }
     public boolean hasUpkeepItems() {
         return hasUpkeepItems(false);
@@ -821,8 +846,21 @@ public class Region {
         ItemManager itemManager = ItemManager.getInstance();
         RegionType regionType = (RegionType) itemManager.getItemType(getType());
 
-        if (regionType.getUpkeeps().isEmpty() || !missingBlocks.isEmpty()) {
+        if (regionType.getUpkeeps().isEmpty()) {
             return false;
+        }
+        if (!missingBlocks.isEmpty()) {
+            Location loc = getLocation();
+            if ((checkTick || shouldTick()) && loc != null && loc.getWorld() != null && Util.isChunkLoadedAt(loc)) {
+                RegionBlockCheckResponse check = hasRequiredBlocks();
+                if (check.getMissingItems() == null || check.getMissingItems().isEmpty()) {
+                    missingBlocks.clear();
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
         }
         if (checkTick) {
             boolean shouldTick = shouldTick();
@@ -852,6 +890,7 @@ public class Region {
                     regionUpkeep.getPayout() == 0 && regionUpkeep.getBankPayout() == 0 &&
                     (regionUpkeep.getCommand() == null || regionUpkeep.getCommand().isEmpty());
             if (emptyUpkeep || !hasUpkeepPerm(regionUpkeep)) {
+                i++;
                 continue;
             }
 
@@ -873,6 +912,7 @@ public class Region {
                     Civs.logger.log(Level.WARNING, "{0} has an invalid input chest {1}x {2}y {3}z",
                             new Object[] {type, x, y, z});
                 }
+                i++;
                 continue;
             }
             boolean containsReagents = !needsItems || Util.containsItems(consumableReagents, inputChest);
@@ -935,7 +975,6 @@ public class Region {
                     DebugLogger.inventoryModifications++;
                 }
                 Util.removeItems(regionUpkeep.getInputs(), inputChest);
-                Util.removeItems(consumableReagents, inputChest);
                 Util.damageItems(toolRequirements, inputChest);
 
                 containsReagents = Util.containsItems(consumableReagents, inputChest);

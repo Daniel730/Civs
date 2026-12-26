@@ -585,9 +585,14 @@ public class RegionsTests extends TestUtil {
         BlockBreakEvent event = new BlockBreakEvent(TestUtil.blockUnique, TestUtil.player);
         CivilianListener civilianListener = new CivilianListener();
         ProtectionHandler protectionHandler = new ProtectionHandler();
-        protectionHandler.onBlockBreak(event);
-        if (!event.isCancelled()) {
-            civilianListener.onCivilianBlockBreak(event);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(event);
+            if (!event.isCancelled()) {
+                civilianListener.onCivilianBlockBreak(event);
+            }
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
         }
         assertNull(RegionManager.getInstance().getRegionAt(location1));
     }
@@ -863,7 +868,12 @@ public class RegionsTests extends TestUtil {
         RegionManager.getInstance().addRegion(region);
         BlockBreakEvent blockBreakEvent = new BlockBreakEvent(TestUtil.blockUnique8, TestUtil.player);
         ProtectionHandler protectionHandler = new ProtectionHandler();
-        protectionHandler.onBlockBreak(blockBreakEvent);
+        org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(true);
+        try {
+            protectionHandler.onBlockBreak(blockBreakEvent);
+        } finally {
+            org.mockito.Mockito.when(TestUtil.player.isSneaking()).thenReturn(false);
+        }
         assertNull(RegionManager.getInstance().getRegionAt(location1));
     }
 

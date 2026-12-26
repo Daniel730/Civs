@@ -54,7 +54,7 @@ public final class SpellUtil {
             player.getInventory().setItem(hotbarSlot - 1, cvItem.createItemStack());
         }
         player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
-                "combat-bar-enabled"));
+                civilian.getCombatBar().isEmpty() ? "combat-bar-empty" : "combat-bar-enabled"));
     }
 
     /**

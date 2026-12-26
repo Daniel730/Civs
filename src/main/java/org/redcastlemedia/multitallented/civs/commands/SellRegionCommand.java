@@ -6,6 +6,7 @@ import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
@@ -40,7 +41,7 @@ public class SellRegionCommand extends CivCommand {
         if (args.length < 2) {
             setRegionForSale(player, region, -1);
             player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
-                    "region-sale-cancelled").replace("$1", region.getType()));
+                    "region-sale-cancelled").replace("$1", CivItem.displayNameOf(region.getType(), player)));
             return true;
         }
 
@@ -61,7 +62,7 @@ public class SellRegionCommand extends CivCommand {
         setRegionForSale(player, region, salePrice);
         commandSender.sendMessage(Civs.getPrefix() +
                 LocaleManager.getInstance().getTranslation(player, "region-sale-set")
-                .replace("$1", region.getType())
+                .replace("$1", CivItem.displayNameOf(region.getType(), player))
                 .replace("$2", Util.getNumberFormat(salePrice, civilian.getLocale())));
         return true;
     }
