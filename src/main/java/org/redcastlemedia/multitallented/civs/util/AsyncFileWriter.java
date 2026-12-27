@@ -7,9 +7,14 @@ import org.redcastlemedia.multitallented.civs.Civs;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -67,14 +72,54 @@ public final class AsyncFileWriter {
     public static void writeSync(File file, String content, String fileLabel) {
         synchronized (PENDING) {
             PENDING.remove(file);
+            Path temp = null;
             try {
                 // Outside the folder of the file, whose loaders read everything they find there
-                Path temp = sibling(file, "tmp").resolve(file.getName());
-                Files.writeString(temp, content);
-                Files.move(temp, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                temp = sibling(file, "tmp").resolve(file.getName());
+                writeAndFsync(temp, content);
+                Path target = file.toPath();
+                try {
+                    Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                temp = null;
+                fsyncDirectory(target.toAbsolutePath().getParent());
             } catch (IOException e) {
                 Civs.logger.log(Level.SEVERE, "Unable to write to " + fileLabel, e);
+            } finally {
+                if (temp != null) {
+                    try {
+                        Files.deleteIfExists(temp);
+                    } catch (IOException ignored) {
+                        // best-effort cleanup
+                    }
+                }
             }
+        }
+    }
+
+    private static void writeAndFsync(Path temp, String content) throws IOException {
+        ByteBuffer buffer = ByteBuffer.wrap(content.getBytes(StandardCharsets.UTF_8));
+        try (FileChannel channel = FileChannel.open(temp,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.WRITE)) {
+            while (buffer.hasRemaining()) {
+                channel.write(buffer);
+            }
+            channel.force(true);
+        }
+    }
+
+    private static void fsyncDirectory(Path dir) {
+        if (dir == null) {
+            return;
+        }
+        try (FileChannel channel = FileChannel.open(dir, StandardOpenOption.READ)) {
+            channel.force(true);
+        } catch (IOException | UnsupportedOperationException ignored) {
+            // Directory fsync is not supported on all platforms/filesystems (e.g., Windows).
         }
     }
 

@@ -85,4 +85,13 @@ public class AsyncFileWriterTest {
         AsyncFileWriter.writeQueued(file, "a.yml");
         assertFalse(file.exists());
     }
+
+    @Test
+    public void writeSyncPreservesUtf8AndLeavesNoTempFile() throws IOException {
+        String content = "name: Kingdomshow\ndesc: \"Vila das Árvores e Terraços\"\n";
+        AsyncFileWriter.writeSync(file, content, "a.yml");
+        assertEquals(content, Files.readString(file.toPath()));
+        File temp = new File(new File(data.getRoot(), "tmp"), "a.yml");
+        assertFalse(temp.exists());
+    }
 }
