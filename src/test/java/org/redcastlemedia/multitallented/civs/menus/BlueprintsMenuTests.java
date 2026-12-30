@@ -4,7 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,8 +22,10 @@ import java.util.logging.Logger;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
@@ -29,6 +37,7 @@ import org.redcastlemedia.multitallented.civs.TestUtil;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianListener;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
+import org.redcastlemedia.multitallented.civs.items.BlueprintStorage;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
 import org.redcastlemedia.multitallented.civs.menus.regions.BlueprintsMenu;
@@ -117,7 +126,8 @@ public class BlueprintsMenuTests extends TestUtil {
         inventory.setItem(0,itemStack);
         blueprintsMenu.onCloseMenu(this.civilian, this.inventory);
         Civilian civilian = CivilianManager.getInstance().getCivilian(TestUtil.player.getUniqueId());
-        assertEquals(3, civilian.getStashItems().size());
+        assertTrue(civilian.getStashItems().containsKey("shelter"));
+        assertEquals(6, civilian.getStashItems().size()); // default, archer, shelter + warrior, merchant, builder
     }
 
     @Test
@@ -217,5 +227,67 @@ public class BlueprintsMenuTests extends TestUtil {
         }
         this.blueprintsMenu.createMenu(this.civilian, params);
         assertTrue(this.civilian.getStashItems().containsKey("shelter"));
+    }
+
+    private ItemStackImpl blueprint(String key, int amount) {
+        ItemStackImpl itemStack = new ItemStackImpl(Material.CHEST, amount);
+        ArrayList<String> lore = new ArrayList<>();
+        lore.add(TestUtil.player.getUniqueId().toString());
+        lore.add(ChatColor.BLACK + key);
+        itemStack.setItemMeta(new ItemMetaImpl("Civs " + key, lore));
+        return itemStack;
+    }
+
+    @Test
+    public void storeAllTakesOnlyBlueprintsAndKeepsTheirAmounts() {
+        RegionsTests.loadRegionTypeCobble();
+        civilian.getStashItems().clear();
+        civilian.getStashItems().put("shelter", 1);
+        PlayerInventory carried = mock(PlayerInventory.class);
+        ItemStack[] slots = { blueprint("shelter", 2), null, new ItemStackImpl(Material.DIAMOND_SWORD, 1),
+                blueprint("cobble", 1), blueprint("shelter", 1) };
+        when(carried.getSize()).thenReturn(slots.length);
+        when(carried.getItem(anyInt())).thenAnswer(call -> slots[(int) call.getArgument(0)]);
+        doAnswer(call -> slots[(int) call.getArgument(0)] = call.getArgument(1))
+                .when(carried).setItem(anyInt(), any());
+        Player holder = mock(Player.class);
+        java.util.UUID owner = TestUtil.player.getUniqueId();
+        when(holder.getUniqueId()).thenReturn(owner);
+        when(holder.getInventory()).thenReturn(carried);
+
+        assertEquals(4, BlueprintStorage.storeAll(holder));
+        assertEquals(4, (int) civilian.getStashItems().get("shelter"));
+        assertEquals(1, (int) civilian.getStashItems().get("cobble"));
+        assertNull(slots[0]);
+        assertNull(slots[3]);
+        assertNull(slots[4]);
+        assertEquals(Material.DIAMOND_SWORD, slots[2].getType());
+        assertEquals(0, BlueprintStorage.storeAll(holder));
+    }
+
+    @Test
+    public void dyingStoresEveryBlueprintInsteadOfSellingThem() {
+        RegionsTests.loadRegionTypeCobble();
+        civilian.getStashItems().clear();
+        assertTrue(CivilianListener.storeOnDeath(blueprint("shelter", 2), TestUtil.player));
+        assertTrue(CivilianListener.storeOnDeath(blueprint("cobble", 1), TestUtil.player));
+        assertFalse(CivilianListener.storeOnDeath(new ItemStackImpl(Material.DIAMOND_SWORD, 1), TestUtil.player));
+        assertEquals(2, (int) civilian.getStashItems().get("shelter"));
+        assertEquals(1, (int) civilian.getStashItems().get("cobble"));
+        assertFalse(MenuManager.getInstance().hasMenuOpen(TestUtil.player.getUniqueId()));
+    }
+
+    @Test
+    public void maxLimitTakesOnlyTheExcessFromTheStore() {
+        CivItem limited = mock(CivItem.class);
+        when(limited.getProcessedName()).thenReturn("limited_test");
+        when(limited.getGroups()).thenReturn(new ArrayList<>());
+        when(limited.getCivMax()).thenReturn(2);
+        ItemManager items = spy(ItemManager.getInstance());
+        doReturn(limited).when(items).getItemType("limited_test");
+        civilian.getStashItems().clear();
+        civilian.getStashItems().put("limited_test", 3);
+        items.enforceMaxItemLimits(civilian);
+        assertEquals(2, (int) civilian.getStashItems().get("limited_test"));
     }
 }

@@ -18,7 +18,7 @@ effects:
   - block_build
   - block_liquid
   - block_fire
-  - potion:INCREASE_DAMAGE.120
+  - potion:STRENGTH.120
 
 pre-reqs:
   - member=town:city:metropolis

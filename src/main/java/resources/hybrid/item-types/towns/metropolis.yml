@@ -38,7 +38,7 @@ critical-build-reqs:
 - town_center
 
 child: city
-child-population: 160
+child-population: 45
 build-radius: 200
 build-radius-y: 500
 effects:
@@ -54,5 +54,5 @@ effects:
 - potion:SATURATION.80
 - anticamp:2.1500.1000 #2 damage for 25 minutes costs $1000
 
-power: 4000
-max-power: 20700
+power: 5000
+max-power: 12000

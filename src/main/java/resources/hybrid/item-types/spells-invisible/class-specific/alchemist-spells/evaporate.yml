@@ -31,7 +31,7 @@ components:
       mana: -10
       cooldown: 5000
       sound:
-        sound: ITEM_BUCKET_WATER
+        sound: ITEM_BUCKET_EMPTY
         target: vector1
       item:
         target: vector1

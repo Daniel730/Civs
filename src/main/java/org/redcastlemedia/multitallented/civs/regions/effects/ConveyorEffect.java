@@ -142,7 +142,10 @@ public class ConveyorEffect implements Listener, RegionCreatedListener {
 
         //Check if has effect conveyor
         String conveyorString = r.getEffects().get(KEY);
-        Material conveyor = Material.valueOf(conveyorString);
+        Material conveyor = conveyorString == null ? null : Material.matchMaterial(conveyorString);
+        if (conveyor == null) {
+            return;
+        }
 
         //Check if has reagents
 //        if (!RegionManager.getInstance().hasRegionChestChanged(r)) {

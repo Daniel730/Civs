@@ -602,10 +602,17 @@ public final class Util {
         return consumables;
     }
 
-    /** Tools plus durable items listed under reagents (hoes, shears, etc.). */
+    /** Tools plus durable items listed under reagents (hoes, shears, etc.), deduplicating equivalent OR groups. */
     public static List<List<CVItem>> mergeToolRequirements(List<List<CVItem>> reagents,
             List<List<CVItem>> tools) {
-        List<List<CVItem>> merged = new ArrayList<>(tools);
+        List<List<CVItem>> merged = new ArrayList<>();
+        Set<List<String>> seen = new java.util.HashSet<>();
+        for (List<CVItem> orGroup : tools) {
+            List<String> key = toolGroupKey(orGroup);
+            if (seen.add(key)) {
+                merged.add(orGroup);
+            }
+        }
         for (List<CVItem> orGroup : reagents) {
             List<CVItem> durableOr = new ArrayList<>();
             for (CVItem item : orGroup) {
@@ -614,10 +621,23 @@ public final class Util {
                 }
             }
             if (!durableOr.isEmpty()) {
-                merged.add(durableOr);
+                List<String> key = toolGroupKey(durableOr);
+                if (seen.add(key)) {
+                    merged.add(durableOr);
+                }
             }
         }
         return merged;
+    }
+
+    private static List<String> toolGroupKey(List<CVItem> group) {
+        List<String> key = new ArrayList<>(group.size());
+        for (CVItem item : group) {
+            String name = item.getDisplayName() == null ? "" : item.getDisplayName();
+            key.add(item.getMat().name() + "|" + name);
+        }
+        Collections.sort(key);
+        return key;
     }
 
     public static boolean containsTools(List<List<CVItem>> req, CVInventory inv) {

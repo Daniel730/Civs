@@ -57,6 +57,8 @@ public class Town {
     @Getter @Setter
     private String colonialTown;
 
+    private int externalResidents = 0;
+
     @Getter @Setter
     private long lastVote = 0;
 
@@ -106,6 +108,22 @@ public class Town {
 
     public int getVillagers() {
         return villagers;
+    }
+
+    /**
+     * People living in houses that another plugin built and that are not Civs regions. They help the town reach
+     * its next level, but neither use nor give housing. Not saved: that plugin reports them again.
+     */
+    public int getExternalResidents() {
+        return externalResidents;
+    }
+    public void setExternalResidents(int externalResidents) {
+        this.externalResidents = Math.max(0, externalResidents);
+    }
+
+    /** Population that counts to evolve the town. */
+    public int getGrowthPopulation() {
+        return getPopulation() + externalResidents;
     }
 
     public Set<UUID> getOwners() {

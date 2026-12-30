@@ -29,6 +29,8 @@ import lombok.Getter;
 @CivsSingleton(priority = CivsSingleton.SingletonLoadPriority.HIGHER)
 public class SkillManager {
     private static SkillManager skillManager = null;
+    /** Several skills discount the same building and used to add up to free ones. */
+    private static final double LOWEST_PRICE = 0.25;
 
     @Getter
     private final HashMap<String, SkillType> skills = new HashMap<>();
@@ -163,6 +165,6 @@ public class SkillManager {
                     .getStatTotals(civilian.getUuid(), TerritorialStat.SHOP_DISCOUNT);
             priceMultiplier = (priceMultiplier - shopTotals.getAddTotal()) * shopTotals.getMultiplyTotal();
         }
-        return Math.max(0, priceMultiplier * civItem.getRawPrice());
+        return Math.max(LOWEST_PRICE, priceMultiplier) * civItem.getRawPrice();
     }
 }

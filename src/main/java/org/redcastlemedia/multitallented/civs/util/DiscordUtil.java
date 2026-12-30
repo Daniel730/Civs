@@ -51,6 +51,10 @@ public final class DiscordUtil {
 
     public static void sendMessageToMainChannel(String message) {
         try {
+            // no channel linked in DiscordSRV: the server keeps its chat out of Discord
+            if (Civs.discordSRV.getMainTextChannel() == null) {
+                return;
+            }
             Civs.discordSRV.getMainTextChannel().sendMessage(ChatColor.stripColor(message)).submit();
         } catch (Exception e) {
             Civs.logger.log(Level.SEVERE, "Unable to broadcast discord message", e);

@@ -17,7 +17,7 @@ build-reqs:
 - utility:1
 
 limits:
-- allhousing:18
+- allhousing:24
 - shop:12
 - arrowtrapgroup:3
 - library:1
@@ -51,6 +51,6 @@ effects:
 - door_use
 - anticamp:3.1800.200 #3 damage for 30 minutes costs $200
 
-power: 250
-max-power: 7600
+power: 700
+max-power: 1800
 

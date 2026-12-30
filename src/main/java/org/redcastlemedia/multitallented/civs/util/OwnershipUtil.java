@@ -86,44 +86,42 @@ public final class OwnershipUtil {
         return colonialOverride;
     }
 
+    /** The amount asked for, or -1 when it was refused and the player already told why. */
     public static double invalidAmountOrTown(Player player, String[] args, Civilian civilian) {
+        boolean everything = "withdraw".equals(args[0]) && isEverything(args[2]);
         double amount = 0;
         try {
-            amount = Double.parseDouble(args[2]);
+            amount = everything ? 1 : Double.parseDouble(args[2]);
         } catch (Exception e) {
             player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
                     "invalid-target"));
-            return 0;
+            return -1;
         }
-        if (amount < 1) {
+        // written this way round so that NaN is refused too; a tax may be 0
+        if (!(amount >= ("tax".equals(args[0]) ? 0 : 1))) {
             player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
                     "invalid-target"));
-            return 0;
+            return -1;
         }
 
         Town town = TownManager.getInstance().getTownIgnoreCase(args[1]);
         if (town == null) {
             player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
                     "invalid-target"));
-            return 0;
-        }
-        if ("withdraw".equals(args[0]) && amount > town.getBankAccount()) {
-            player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
-                    "not-enough-money").replace("$1", args[2]));
-            return 0;
+            return -1;
         }
         if ("deposit".equals(args[0])) {
             double maxDeposit = ConfigManager.getInstance().getMaxBankDeposit();
             if (!Civs.econ.has(player, amount)) {
                 player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
                         "not-enough-money").replace("$1", args[2]));
-                return 0;
+                return -1;
             }
 
             if (maxDeposit > 0 && amount + town.getBankAccount() > maxDeposit) {
                 player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
                         "too-much-money").replace("$1", Util.getNumberFormat(maxDeposit, civilian.getLocale())));
-                return 0;
+                return -1;
             }
         }
 
@@ -133,10 +131,22 @@ public final class OwnershipUtil {
         if (!isOwner && !colonialOverride) {
             player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
                     "no-permission"));
-            return 0;
+            return -1;
         }
 
-        return amount;
+        // only after the owner check: the balance is not for strangers
+        if ("withdraw".equals(args[0]) && amount > town.getBankAccount()) {
+            player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(civilian.getLocale(),
+                    "town-bank-balance").replace("$1",
+                    Util.getNumberFormat(town.getBankAccount(), civilian.getLocale())));
+            return -1;
+        }
+
+        return everything ? town.getBankAccount() : amount;
+    }
+
+    private static boolean isEverything(String amount) {
+        return "tudo".equalsIgnoreCase(amount) || "all".equalsIgnoreCase(amount);
     }
 
     public static Map<UUID, Double> getCooperativeSplit(Town town, Region originRegion) {

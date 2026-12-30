@@ -37,6 +37,7 @@ import org.redcastlemedia.multitallented.civs.events.TownInvitesPlayerEvent;
 import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
+import org.redcastlemedia.multitallented.civs.localization.LocaleConstants;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.menus.MenuManager;
 import org.redcastlemedia.multitallented.civs.regions.Region;
@@ -78,7 +79,7 @@ public class TownManager {
             for (File file : townFolder.listFiles()) {
                 FileConfiguration config = new YamlConfiguration();
                 try {
-                    config.load(file);
+                    AsyncFileWriter.load(config, file);
 
                     loadTown(config, file);
                 } catch (Exception e) {
@@ -425,7 +426,7 @@ public class TownManager {
             townFolder.mkdir();
         }
         File townFile = new File(townFolder, townName + ".yml");
-        townFile.delete();
+        AsyncFileWriter.delete(townFile);
         Civs.logger.info(townFile.getName() + " was deleted");
     }
 
@@ -623,7 +624,7 @@ public class TownManager {
                 townFile.createNewFile();
             }
             FileConfiguration config = new YamlConfiguration();
-            config.load(townFile);
+            AsyncFileWriter.load(config, townFile);
 
 
             config.set("name", town.getName());
@@ -792,8 +793,8 @@ public class TownManager {
         }
         if (intersectTowns.isEmpty() && townType.getChild() != null) {
             player.sendMessage(Civs.getPrefix() + localeManager.getTranslation(player,
-                    "must-be-built-on-top").replace("$1", townType.getProcessedName())
-                    .replace("$2", townType.getChild()));
+                    "must-be-built-on-top").replace("$1", townType.getDisplayName(player))
+                    .replace("$2", CivItem.displayNameOf(townType.getChild(), player)));
             return;
         }
 
@@ -821,7 +822,7 @@ public class TownManager {
         double bank = 0;
         if (townType.getChild() != null) {
             intersectTown = intersectTowns.get(0);
-            if (intersectTown.getPopulation() < townType.getChildPopulation()) {
+            if (intersectTown.getGrowthPopulation() < townType.getChildPopulation()) {
                 CivItem intersectTownItem = ItemManager.getInstance().getItemType(intersectTown.getType().toLowerCase());
                 String localIntersectName = intersectTownItem.getDisplayName(player);
                 player.sendMessage(Civs.getPrefix() + localeManager.getTranslation(player, "population-req")
@@ -860,7 +861,13 @@ public class TownManager {
         newTown.setEffects(new HashMap<>(townType.getEffects()));
         newTown.setChildLocations(childLocations);
         newTown.setBankAccount(bank);
+        if (intersectTown != null) {
+            newTown.setExternalResidents(intersectTown.getExternalResidents());
+        }
         Government government = setGovTypeAndMaxPower(governmentType, newTown);
+        if (intersectTown != null) {
+            newTown.setPower(evolvedPower(intersectTown.getPower(), townType.getPower(), newTown.getMaxPower()));
+        }
 
         if (childTownType != null) {
             evolveTown(player, civilian, townType, townTypeLocalName, childTownType, newTown, government);
@@ -931,6 +938,10 @@ public class TownManager {
         return (TownType) civItem;
     }
 
+    static int evolvedPower(int oldPower, int basePower, int newMaxPower) {
+        return Math.min(newMaxPower, Math.max(basePower, oldPower));
+    }
+
     private Government setGovTypeAndMaxPower(String governmentType, Town newTown) {
         if (governmentType != null) {
             newTown.setGovernmentType(governmentType);
@@ -951,20 +962,72 @@ public class TownManager {
         return government;
     }
 
+    /** Buildings, or groups of them, that a town of this type still lacks around a place, with how many of each. */
     @SuppressWarnings("unchecked")
+    private Map<String, Integer> getMissingRegions(TownType townType, Location scanLocation) {
+        HashMap<String, Integer> checkList = (HashMap<String, Integer>) townType.getReqs().clone();
+        if (checkList.isEmpty()) {
+            return checkList;
+        }
+        Set<Region> regions = RegionManager.getInstance().getRegionsXYZ(scanLocation, townType.getBuildRadius(),
+                townType.getBuildRadiusY(), townType.getBuildRadius(), false);
+        for (Region region : regions) {
+            RegionType regionType = (RegionType) ItemManager.getInstance().getItemType(region.getType());
+            if (!removeRegionFromCheckList(checkList, regionType)) {
+                cleanupCheckList(checkList, regionType);
+            }
+        }
+        return checkList;
+    }
+
+    /**
+     * What keeps the player from upgrading a town of theirs to this type right now, for them to read before paying.
+     * Empty when one of their towns is ready, or when the type starts a town from nothing.
+     */
+    public List<String> getUpgradeObstacles(Player player, Civilian civilian, TownType townType) {
+        if (townType.getChild() == null) {
+            return List.of();
+        }
+        LocaleManager localeManager = LocaleManager.getInstance();
+        CivItem childType = ItemManager.getInstance().getItemType(townType.getChild().toLowerCase());
+        String childName = childType == null ? townType.getChild() : childType.getDisplayName(player);
+        List<String> fewest = null;
+        for (Town town : getOwnedTowns(civilian)) {
+            if (!town.getType().equalsIgnoreCase(townType.getChild())) {
+                continue;
+            }
+            List<String> obstacles = new ArrayList<>();
+            for (Map.Entry<String, Integer> entry : getMissingRegions(townType, town.getLocation()).entrySet()) {
+                CivItem building = ItemManager.getInstance().getItemType(entry.getKey());
+                obstacles.add(entry.getValue() + "x " + (building != null ? building.getDisplayName(player) :
+                        localeManager.getTranslation(player, entry.getKey() + LocaleConstants.GROUP_SUFFIX)));
+            }
+            if (town.getGrowthPopulation() < townType.getChildPopulation()) {
+                obstacles.add(localeManager.getTranslation(player, "population-req").replace("$1", childName)
+                        .replace("$2", "" + townType.getChildPopulation()));
+            }
+            int powerRequired = (int) Math.round((double) town.getMaxPower() *
+                    ConfigManager.getInstance().getPercentPowerForUpgrade());
+            if (town.getPower() < powerRequired) {
+                obstacles.add(localeManager.getTranslation(player, "not-enough-power")
+                        .replace("$1", town.getName()).replace("$2", "" + powerRequired));
+            }
+            if (obstacles.isEmpty()) {
+                return obstacles;
+            }
+            if (fewest == null || obstacles.size() < fewest.size()) {
+                fewest = obstacles;
+            }
+        }
+        return fewest != null ? fewest : List.of(localeManager.getTranslation(player, "must-be-built-on-top")
+                .replace("$1", townType.getDisplayName(player)).replace("$2", childName));
+    }
+
     private boolean handleTownRequirementRegions(Player player, TownType townType, String townTypeLocalName,
                                                    Location scanLocation) {
         LocaleManager localeManager = LocaleManager.getInstance();
         if (!townType.getReqs().isEmpty()) {
-            HashMap<String, Integer> checkList = (HashMap<String, Integer>) townType.getReqs().clone();
-            Set<Region> regions = RegionManager.getInstance().getRegionsXYZ(scanLocation, townType.getBuildRadius(),
-                    townType.getBuildRadiusY(), townType.getBuildRadius(), false);
-            for (Region region : regions) {
-                RegionType regionType = (RegionType) ItemManager.getInstance().getItemType(region.getType());
-                if (!removeRegionFromCheckList(checkList, regionType)) {
-                    cleanupCheckList(checkList, regionType);
-                }
-            }
+            Map<String, Integer> checkList = getMissingRegions(townType, scanLocation);
             if (!checkList.isEmpty()) {
                 player.sendMessage(Civs.getPrefix() + localeManager.getTranslation(player,
                         "missing-region-requirements").replace("$1", townTypeLocalName));

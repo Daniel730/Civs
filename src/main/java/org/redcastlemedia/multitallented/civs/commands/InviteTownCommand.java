@@ -7,6 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.alliances.AllianceManager;
@@ -116,7 +117,7 @@ public class InviteTownCommand extends CivCommand {
         String senderName = player == null ? "Console" : player.getDisplayName();
         String inviteMessage = Civs.getRawPrefix() + localeManager.getRawTranslation(invitee,
                 "invite-player").replace("$1", senderName)
-                .replace("$2", town.getType())
+                .replace("$2", CivItem.displayNameOf(town.getType(), invitee))
                 .replace("$3", townName) + " ";
         Component component = LegacyComponentSerializer.legacySection().deserialize(Util.parseColors(inviteMessage));
 

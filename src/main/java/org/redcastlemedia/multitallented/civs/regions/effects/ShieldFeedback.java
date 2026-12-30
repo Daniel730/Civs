@@ -23,7 +23,7 @@ final class ShieldFeedback {
     private ShieldFeedback() {
     }
 
-    static void notify(Player player, double absorbedDamage) {
+    static void notify(Player player, int reductionPercent, double absorbedDamage) {
         if (player == null || absorbedDamage <= 0.01) {
             return;
         }
@@ -38,15 +38,19 @@ final class ShieldFeedback {
 
         String blocked = Util.getNumberFormat(absorbedDamage,
                 CivilianManager.getInstance().getCivilian(player.getUniqueId()).getLocale());
-        String message = LocaleManager.getInstance()
-                .getTranslation(player, "power-shield-absorbed")
-                .replace("$1", blocked);
+        String message = fill(LocaleManager.getInstance()
+                .getTranslation(player, "power-shield-absorbed"), reductionPercent, blocked);
         ActionBarUtil.sendActionBar(player, message);
 
         maybeParticles(player);
         if (ConfigManager.getInstance().isShieldFeedbackSound()) {
             player.playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 0.25f, 1.4f);
         }
+    }
+
+    /** $1 is the share of the damage the shield takes, $2 how much damage that was. */
+    static String fill(String template, int reductionPercent, String blocked) {
+        return template.replace("$1", reductionPercent + "").replace("$2", blocked);
     }
 
     private static void maybeParticles(Player player) {

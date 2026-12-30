@@ -69,17 +69,8 @@ public class VillagerEffect implements CreateRegionListener, DestroyRegionListen
         Block block = region.getLocation().getBlock();
 
         Town town = TownManager.getInstance().getTownAt(block.getLocation());
-        String villagerCountString = region.getEffects().get(KEY);
-        int villagerCount = 1;
-        if (villagerCountString != null && !villagerCountString.isEmpty()) {
-            try {
-                villagerCount = Integer.parseInt(villagerCountString);
-            } catch (Exception e) {
-
-            }
-        }
         if (town != null) {
-            town.setVillagers(town.getVillagers() + villagerCount);
+            town.setVillagers(town.getVillagers() + villagers(region));
             TownManager.getInstance().saveTownUrgent(town);
         }
     }
@@ -112,16 +103,7 @@ public class VillagerEffect implements CreateRegionListener, DestroyRegionListen
         if (town == null) {
             return;
         }
-        String villagerCountString = region.getEffects().get(KEY);
-        int villagerCount = 1;
-        if (villagerCountString != null && !villagerCountString.isEmpty()) {
-            try {
-                villagerCount = Integer.parseInt(villagerCountString);
-            } catch (Exception e) {
-
-            }
-        }
-        town.setVillagers(Math.max(0, town.getVillagers() - villagerCount));
+        town.setVillagers(Math.max(0, town.getVillagers() - villagers(region)));
         TownManager.getInstance().saveTownUrgent(town);
     }
 
@@ -153,25 +135,7 @@ public class VillagerEffect implements CreateRegionListener, DestroyRegionListen
         if (!Util.isLocationWithinSightOfPlayer(town.getLocation())) {
             return null;
         }
-        String villagerCountString = region.getEffects().get(KEY);
-        int regionVillagerCount = 1;
-        if (villagerCountString != null && !villagerCountString.isEmpty()) {
-            try {
-                regionVillagerCount = Integer.parseInt(villagerCountString);
-            } catch (Exception e) {
-
-            }
-        }
-        if (region.getLocation().getWorld().getNearbyEntities(region.getLocation(),
-                Math.max(region.getRadiusXN(), region.getRadiusXP()),
-                Math.max(region.getRadiusYN(), region.getRadiusYP()),
-                Math.max(region.getRadiusZN(), region.getRadiusZP()),
-                new Predicate<Entity>() {
-                    @Override
-                    public boolean test(Entity entity) {
-                        return entity instanceof Villager;
-                    }
-                }).size() >= regionVillagerCount) {
+        if (missingVillagers(region) < 1) {
             return null;
         }
         villagerCount = town.getLocation().getWorld().getNearbyEntities(town.getLocation(), radius, radiusY, radius,
@@ -187,7 +151,43 @@ public class VillagerEffect implements CreateRegionListener, DestroyRegionListen
             return null;
         }
 
+        return spawnAt(region);
+    }
+
+    /**
+     * A house that was just built comes with its villagers, less the ones of the house it replaces, if any. Only
+     * the ones lost later wait for the cooldown and for the limit of the town, which also counts villagers that
+     * no house brought.
+     */
+    public static void moveIn(Region region, Region replaced) {
+        int arriving = villagers(region) - (replaced == null ? 0 : villagers(replaced));
+        for (int i = Math.min(arriving, missingVillagers(region)); i > 0; i--) {
+            spawnAt(region);
+        }
+    }
+
+    private static Villager spawnAt(Region region) {
         return region.getLocation().getWorld().spawn(region.getLocation().add(0, 0.5, 0), Villager.class);
+    }
+
+    /** How many villagers a house has room for. */
+    private static int villagers(Region region) {
+        if (!region.getEffects().containsKey(KEY)) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(region.getEffects().get(KEY));
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
+
+    private static int missingVillagers(Region region) {
+        return villagers(region) - region.getLocation().getWorld().getNearbyEntities(region.getLocation(),
+                Math.max(region.getRadiusXN(), region.getRadiusXP()),
+                Math.max(region.getRadiusYN(), region.getRadiusYP()),
+                Math.max(region.getRadiusZN(), region.getRadiusZP()),
+                entity -> entity instanceof Villager).size();
     }
 
     @EventHandler

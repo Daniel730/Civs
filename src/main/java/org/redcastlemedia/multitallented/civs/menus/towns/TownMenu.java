@@ -198,8 +198,8 @@ public class TownMenu extends CustomMenu {
                 cvItem.getLore().clear();
                 cvItem.getLore().add(LocaleManager.getInstance().getTranslation(player,
                         menuIcon.getDesc())
-                        .replace("$1", town.getPopulation() + "")
-                        .replace("$2", town.getHousing() + "")
+                        .replace("$1", town.getGrowthPopulation() + "")
+                        .replace("$2", (town.getHousing() + town.getExternalResidents()) + "")
                         .replace("$3", town.getVillagers() + ""));
                 if (town.getPopulation() >= town.getHousing()) {
                     cvItem.getLore().addAll(Util.textWrap(civilian, LocaleManager.getInstance().getTranslation(player,

@@ -140,11 +140,6 @@ public abstract class TestUtil {
         // Material, making equals() always false.
         when(unsafeValues.toLegacy(any(Material.class))).thenAnswer(inv -> inv.getArgument(0));
         when(unsafeValues.fromLegacy(any(Material.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(unsafeValues.createDamageSourceBuilder(any(org.bukkit.damage.DamageType.class)))
-                .thenAnswer(inv -> new DamageSourceImpl.Builder(inv.getArgument(0)));
-        // ItemStack.empty() (used internally for e.g. `new ItemStack(Material.AIR)`)
-        // delegates to this since Paper 26; without it, craftDelegate stays null.
-        when(unsafeValues.createEmptyStack()).thenAnswer(inv -> new ItemStackImpl(Material.AIR, 0));
         // Legacy enum-style lookups (e.g. Biome.valueOf(), ItemType by Material) delegate
         // to Bukkit.getUnsafe().get(RegistryKey, NamespacedKey) rather than RegistryAccess
         // directly, so it needs to be wired to the same fake registries used elsewhere.

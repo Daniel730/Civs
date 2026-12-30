@@ -91,6 +91,36 @@ public class ServerPackSyncTests {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    public void portugueseHasEverythingThatEnglishHas() throws Exception {
+        for (String root : List.of("Civs_servidor", "src/main/java/resources/hybrid")) {
+            java.util.Map<String, Object> english = new Yaml().load(Files.readString(
+                    new File(repoRoot(), root + "/translations/en.yml").toPath()));
+            java.util.Map<String, Object> portuguese = new Yaml().load(Files.readString(
+                    new File(repoRoot(), root + "/translations/pt_br.yml").toPath()));
+            List<String> missing = english.keySet().stream()
+                    .filter(key -> !portuguese.containsKey(key)).collect(Collectors.toList());
+            assertTrue(root + " pt_br.yml is missing: " + missing, missing.isEmpty());
+        }
+    }
+
+    @Test
+    public void everyMenuHasAPortugueseTitle() throws Exception {
+        for (String root : List.of("Civs_servidor", "src/main/java/resources/hybrid")) {
+            java.util.Map<String, Object> portuguese = new Yaml().load(Files.readString(
+                    new File(repoRoot(), root + "/translations/pt_br.yml").toPath()));
+            for (File menu : new File(repoRoot(), root + "/menus").listFiles()) {
+                java.util.Map<String, Object> config = new Yaml().load(Files.readString(menu.toPath()));
+                Object name = config.get("name");
+                if (name != null) {
+                    String key = "menu-title-" + name.toString().toLowerCase(java.util.Locale.ROOT).replace(' ', '-');
+                    assertTrue(root + " pt_br.yml is missing " + key, portuguese.containsKey(key));
+                }
+            }
+        }
+    }
+
+    @Test
     public void instantBuildOnlyOnHousingTypes() throws Exception {
         for (String root : List.of("Civs_servidor", "src/main/java/resources/hybrid")) {
             File itemTypes = new File(repoRoot(), root + "/item-types");

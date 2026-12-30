@@ -227,7 +227,7 @@ public class InventoryImpl implements Inventory {
             if (contents.get(i) == null) {
                 itemStacks[i] = null;
             } else {
-                itemStacks[i] = new ItemStack(contents.get(i).getType(), contents.get(i).getAmount());
+                itemStacks[i] = contents.get(i);
             }
         }
         return itemStacks;

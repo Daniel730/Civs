@@ -1,6 +1,13 @@
 size: 36
 name: Blueprints
 items:
+  store-all:
+    index: 0
+    icon: HOPPER
+    name: blueprints-store-all
+    desc: blueprints-store-all-desc
+    actions:
+      - store-all
   prev:
     index: 3
   blueprinticon:

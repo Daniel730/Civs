@@ -30,8 +30,8 @@ public class HousingEffect implements RegionCreatedListener, DestroyRegionListen
         if (region.getEffects().get(KEY) != null) {
             amount = Integer.parseInt(region.getEffects().get(KEY));
         }
-        if (town != null && town.getHousing() > amount) {
-            town.setHousing(town.getHousing() - amount);
+        if (town != null && town.getHousing() > 0) {
+            town.setHousing(Math.max(0, town.getHousing() - amount));
             TownManager.getInstance().saveTownUrgent(town);
         }
     }

@@ -29,24 +29,18 @@ effects:
 period: 60 #1 minute
 upkeep:
   0:
-    reagents:
+    tools:
     - IRON_PICKAXE
-    input:
-    - STONE_PICKAXE
     output:
     - QUARTZ*4
   1:
-    reagents:
+    tools:
     - DIAMOND_PICKAXE
-    input:
-    - STONE_PICKAXE
     output:
     - QUARTZ*6
   2:
-    reagents:
+    tools:
       - NETHERITE_PICKAXE
-    input:
-      - STONE_PICKAXE
     output:
       - QUARTZ*8
 

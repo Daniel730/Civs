@@ -41,6 +41,7 @@ public class ItemMetaImpl implements ItemMeta, Damageable, SkullMeta {
     private static final LegacyComponentSerializer LEGACY_SECTION = LegacyComponentSerializer.legacySection();
 
     private String displayName = null;
+    private int damage = 0;
     private Component displayNameComponent = null;
     private List<String> lore = new ArrayList<>();
     private List<Component> loreComponents = new ArrayList<>();
@@ -282,17 +283,17 @@ public class ItemMetaImpl implements ItemMeta, Damageable, SkullMeta {
 
     @Override
     public boolean hasDamage() {
-        return false;
+        return damage > 0;
     }
 
     @Override
     public int getDamage() {
-        return 0;
+        return damage;
     }
 
     @Override
     public void setDamage(int i) {
-
+        damage = i;
     }
 
     @Override

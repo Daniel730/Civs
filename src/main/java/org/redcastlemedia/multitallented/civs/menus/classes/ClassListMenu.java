@@ -9,6 +9,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.redcastlemedia.multitallented.civs.Civs;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.civclass.CivClass;
 import org.redcastlemedia.multitallented.civs.civclass.ClassManager;
 import org.redcastlemedia.multitallented.civs.civclass.ClassType;
@@ -87,6 +89,12 @@ public class ClassListMenu extends CustomMenu {
         if ("switch-class".equals(actionString)) {
             Player player = Bukkit.getPlayer(civilian.getUuid());
             if (player == null) {
+                return true;
+            }
+            if (ConfigManager.getInstance().isExternalClassManagement()) {
+                player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
+                        "class-managed-externally"));
+                MenuManager.getInstance().openMenu(player, Constants.CLASS, new HashMap<>());
                 return true;
             }
 

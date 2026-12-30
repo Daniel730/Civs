@@ -6,6 +6,7 @@ import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.CivsSingleton;
 import org.redcastlemedia.multitallented.civs.events.GuideNpcInteractEvent;
@@ -22,6 +23,11 @@ public class GuideNpcListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
         if (!(event.getRightClicked() instanceof Villager villager)) {
+            return;
+        }
+        // O clique dispara uma vez por mão; só tratamos a principal (evita diálogo/evento em dobro).
+        if (event.getHand() != EquipmentSlot.HAND) {
+            event.setCancelled(GuideNpcKeys.readGuideId(villager) != null);
             return;
         }
         String guideId = GuideNpcKeys.readGuideId(villager);

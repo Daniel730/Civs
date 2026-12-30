@@ -1,6 +1,7 @@
 package org.redcastlemedia.multitallented.civs.menus.common;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -8,17 +9,21 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.redcastlemedia.multitallented.civs.Civs;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.civclass.CivClass;
 import org.redcastlemedia.multitallented.civs.civclass.ClassManager;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianListener;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
 import org.redcastlemedia.multitallented.civs.events.PlayerLeaveTownEvent;
+import org.redcastlemedia.multitallented.civs.items.BlueprintStorage;
+import org.redcastlemedia.multitallented.civs.items.CVItem;
 import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.items.ItemManager;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.menus.CivsMenu;
 import org.redcastlemedia.multitallented.civs.menus.CustomMenu;
+import org.redcastlemedia.multitallented.civs.menus.MenuIcon;
 import org.redcastlemedia.multitallented.civs.menus.MenuParams;
 import org.redcastlemedia.multitallented.civs.menus.MenuManager;
 import org.redcastlemedia.multitallented.civs.regions.Region;
@@ -27,9 +32,13 @@ import org.redcastlemedia.multitallented.civs.regions.RegionType;
 import org.redcastlemedia.multitallented.civs.skills.SkillManager;
 import org.redcastlemedia.multitallented.civs.towns.Town;
 import org.redcastlemedia.multitallented.civs.towns.TownManager;
+import org.redcastlemedia.multitallented.civs.towns.TownType;
 import org.redcastlemedia.multitallented.civs.tutorials.TutorialManager;
 import org.redcastlemedia.multitallented.civs.util.Constants;
 import org.redcastlemedia.multitallented.civs.util.Util;
+
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 @CivsMenu(name = "confirmation")
 @SuppressWarnings("unused")
@@ -60,6 +69,28 @@ public class ConfirmationMenu extends CustomMenu {
     }
 
     @Override
+    public ItemStack createItemStack(Civilian civilian, MenuIcon menuIcon, int count) {
+        Player player = Bukkit.getPlayer(civilian.getUuid());
+        if (player != null && "confirm".equals(menuIcon.getKey()) &&
+                "buy".equals(MenuManager.getData(civilian.getUuid(), "type")) &&
+                MenuManager.getData(civilian.getUuid(), "item") instanceof TownType townType) {
+            List<String> obstacles = TownManager.getInstance().getUpgradeObstacles(player, civilian, townType);
+            if (!obstacles.isEmpty()) {
+                CVItem cvItem = menuIcon.createCVItem(player, count);
+                cvItem.getLore().addAll(Util.textWrap(civilian,
+                        LocaleManager.getInstance().getTranslation(player, "town-not-usable-yet")));
+                for (String obstacle : obstacles) {
+                    cvItem.getLore().addAll(Util.textWrap(civilian, "- " + obstacle));
+                }
+                ItemStack itemStack = cvItem.createItemStack();
+                putActions(civilian, menuIcon, itemStack, count);
+                return itemStack;
+            }
+        }
+        return super.createItemStack(civilian, menuIcon, count);
+    }
+
+    @Override
     public boolean doActionAndCancel(Civilian civilian, String actionString, ItemStack itemStack) {
         String type = (String) MenuManager.getData(civilian.getUuid(), "type");
         Player player = Bukkit.getPlayer(civilian.getUuid());
@@ -75,6 +106,12 @@ public class ConfirmationMenu extends CustomMenu {
                 player.closeInventory();
             } else if ("destroy".equals(type)) {
                 if (region == null && town == null) {
+                    if (ConfigManager.getInstance().isExternalClassManagement()) {
+                        player.sendMessage(Civs.getPrefix() + LocaleManager.getInstance().getTranslation(player,
+                                "class-managed-externally"));
+                        player.closeInventory();
+                        return true;
+                    }
                     CivClass civClass = (CivClass) MenuManager.getData(civilian.getUuid(), Constants.CLASS);
                     ClassManager.getInstance().deleteClass(civClass);
                     player.closeInventory();
@@ -146,6 +183,12 @@ public class ConfirmationMenu extends CustomMenu {
         return false;
     }
 
+    /** Tells, with a link, about the store that opens anywhere, so blueprints need not fill the inventory. */
+    private static void sendStoreHint(Player player, String key, String command) {
+        player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(
+                LocaleManager.getInstance().getTranslation(player, key)).clickEvent(ClickEvent.runCommand(command)));
+    }
+
     private void buyItem(CivItem civItem, Player player, Civilian civilian) {
         LocaleManager localeManager = LocaleManager.getInstance();
         if (!SkillManager.getInstance().isShopItemAvailable(civilian, civItem)) {
@@ -179,13 +222,10 @@ public class ConfirmationMenu extends CustomMenu {
 
         if (player.getInventory().firstEmpty() != -1) {
             player.getInventory().addItem(civItem.createItemStack(player));
+            sendStoreHint(player, "blueprint-store-hint", "/cv blueprints store");
         } else {
-            if (civilian.getStashItems().containsKey(civItem.getProcessedName())) {
-                civilian.getStashItems().put(civItem.getProcessedName(),
-                        civItem.getQty() + civilian.getStashItems().get(civItem.getProcessedName()));
-            } else {
-                civilian.getStashItems().put(civItem.getProcessedName(), civItem.getQty());
-            }
+            BlueprintStorage.add(civilian, civItem.getProcessedName(), civItem.getQty());
+            sendStoreHint(player, "blueprint-went-to-store", "/cv blueprints");
         }
         TutorialManager.getInstance().completeStep(civilian, TutorialManager.TutorialType.BUY, civItem.getProcessedName());
         CivilianManager.getInstance().saveCivilian(civilian);

@@ -7,6 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.redcastlemedia.multitallented.civs.items.CivItem;
 import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
@@ -88,12 +89,12 @@ public class AddMemberCommand extends CivCommand {
 
         if (invitee.isOnline()) {
             invitee.sendMessage(Civs.getPrefix() + localeManager.getTranslation(invitee,
-                    "invite-member-region").replace("$1", region.getType()));
+                    "invite-member-region").replace("$1", CivItem.displayNameOf(region.getType(), invitee)));
         }
         if (player != null) {
             player.sendMessage(Civs.getPrefix() + localeManager.getTranslation(player,
                     "member-invited-region").replace("$1", playerName)
-                    .replace("$2", region.getType()));
+                    .replace("$2", CivItem.displayNameOf(region.getType(), player)));
         } else {
             commandSender.sendMessage(Civs.getPrefix() + playerName + " has been added to your " + region.getType());
         }

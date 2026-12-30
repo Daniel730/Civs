@@ -58,6 +58,8 @@ public final class AnnouncementUtil {
         }
         ArrayList<String> keys = new ArrayList<>();
         ArrayList<String> messages = new ArrayList<>();
+        // Off when the hub lists what a village needs, so that the chat does not repeat it
+        boolean villageTips = ConfigManager.getInstance().isRegionUpkeepChatTips();
         boolean isOwnerOfATown = false;
         boolean isInAnAlliance = false;
         HashSet<Town> towns = new HashSet<>();
@@ -104,7 +106,7 @@ public final class AnnouncementUtil {
                         government.getGovernmentType() == GovernmentType.COOPERATIVE ||
                         government.getGovernmentType() == GovernmentType.DEMOCRATIC_SOCIALISM ||
                         government.getGovernmentType() == GovernmentType.CAPITALISM;
-                if (isVotingTown && !town.getVotes().containsKey(civilian.getUuid()) && town.getRawPeople().size() > 1 &&
+                if (villageTips && isVotingTown && !town.getVotes().containsKey(civilian.getUuid()) && town.getRawPeople().size() > 1 &&
                         !alreadySentMessages.get(civilian.getUuid()).contains("ann-vote-" + town.getName())) {
                     keys.add("ann-vote-" + town.getName());
                     messages.add(LocaleManager.getInstance().getRawTranslation(civilian.getLocale(), "ann-vote")
@@ -112,7 +114,7 @@ public final class AnnouncementUtil {
                 }
 
                 // Power
-                if (town.getPower() < town.getMaxPower() / 3 && government.getGovernmentType() != GovernmentType.FEUDALISM &&
+                if (villageTips && town.getPower() < town.getMaxPower() / 3 && government.getGovernmentType() != GovernmentType.FEUDALISM &&
                         !alreadySentMessages.get(civilian.getUuid()).contains("ann-town-low-power-" + town.getName())) {
                     keys.add("ann-town-low-power-" + town.getName());
                     messages.add(LocaleManager.getInstance().getRawTranslation(civilian.getLocale(), "ann-town-low-power")
@@ -122,7 +124,7 @@ public final class AnnouncementUtil {
                 }
 
                 // Housing
-                if (!town.getEffects().containsKey(HousingEffect.HOUSING_EXCEPT) &&
+                if (villageTips && !town.getEffects().containsKey(HousingEffect.HOUSING_EXCEPT) &&
                         town.getPopulation() >= town.getHousing() &&
                         government.getGovernmentType() != GovernmentType.FEUDALISM &&
                         !alreadySentMessages.get(civilian.getUuid()).contains("ann-town-housing-" + town.getName())) {
@@ -155,7 +157,7 @@ public final class AnnouncementUtil {
 
         ArrayList<Region> regions = new ArrayList<>();
         for (Region region : RegionManager.getInstance().getAllRegions()) {
-            if (!region.getRawPeople().containsKey(player.getUniqueId()) ||
+            if (!villageTips || !region.getRawPeople().containsKey(player.getUniqueId()) ||
                     region.getRawPeople().get(player.getUniqueId()).contains("ally")) {
                 continue;
             }

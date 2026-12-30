@@ -2,6 +2,7 @@ package org.redcastlemedia.multitallented.civs.skills;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
 import org.bukkit.Material;
 import org.junit.Before;
@@ -14,6 +15,7 @@ import org.redcastlemedia.multitallented.civs.regions.RegionType;
 import org.redcastlemedia.multitallented.civs.skills.CivSkills;
 import org.redcastlemedia.multitallented.civs.skills.Skill;
 import org.redcastlemedia.multitallented.civs.skills.SkillManager;
+import org.redcastlemedia.multitallented.civs.spells.SpellManager;
 
 public class SkillTests extends TestUtil {
 
@@ -22,6 +24,8 @@ public class SkillTests extends TestUtil {
 
     @Before
     public void setup() {
+        // Other test classes empty the manager, and then every getCivilian returns a new one.
+        CivilianManager.getInstance().createDefaultCivilian(TestUtil.player);
         civilian = CivilianManager.getInstance().getCivilian(TestUtil.player.getUniqueId());
         String skillName = CivSkills.CRAFTING.name().toLowerCase();
         skill = new Skill(skillName);
@@ -49,6 +53,35 @@ public class SkillTests extends TestUtil {
         assertEquals(90.0, skill.getTotalExp(), 0.1);
         Civilian civilian = CivilianManager.getInstance().getCivilian(player.getUniqueId());
         assertEquals(expectedDiscount, regionType.getPrice(civilian), 0.001);
+    }
+
+    @Test
+    public void maxedSkillsNeverMakeABuildingFree() {
+        RegionType church = (RegionType) ItemManager.getInstance().getItemType("church");
+        for (String name : SkillManager.getInstance().getSkills().keySet()) {
+            Skill maxed = new Skill(name);
+            maxed.setBonusExp(SkillManager.getInstance().getSkillType(name).getMaxExp());
+            civilian.getSkills().put(name, maxed);
+        }
+        assertEquals(church.getRawPrice() * 0.25, church.getPrice(civilian), 0.001);
+    }
+
+    @Test
+    public void killsCountForTheWeaponThatDealtThem() {
+        assertEquals(CivSkills.SWORD, SkillListener.killSkill(Material.IRON_SWORD));
+        assertEquals(CivSkills.AXE, SkillListener.killSkill(Material.NETHERITE_AXE));
+        assertEquals(CivSkills.BOW, SkillListener.killSkill(Material.BOW));
+        assertEquals(CivSkills.CROSSBOW, SkillListener.killSkill(Material.CROSSBOW));
+        assertEquals(CivSkills.TRIDENT, SkillListener.killSkill(Material.TRIDENT));
+        assertNull(SkillListener.killSkill(Material.DIAMOND_PICKAXE));
+    }
+
+    @Test
+    public void everySpellSlotOpensWithinTheHighestClassLevel() {
+        assertEquals(0, SpellManager.slotLevel(1, 8));
+        assertEquals(6, SpellManager.slotLevel(2, 8));
+        assertEquals(8, SpellManager.slotLevel(3, 8));
+        assertEquals(12, SpellManager.slotLevel(3, 30));
     }
 
     @Test

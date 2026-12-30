@@ -3,9 +3,9 @@ guides:
     id: guardiao_trono
     name: "Guardião do Trono"
     world: world
-    x: 2030
+    x: 2030.5
     y: 68
-    z: -2010
+    z: -2009.5
     yaw: 90
     profession: LIBRARIAN
     archetype: neutral
@@ -16,9 +16,9 @@ guides:
     id: capitao_valdris
     name: "Capitão Valdris"
     world: world
-    x: 2045
-    y: 68
-    z: -1995
+    x: 2045.5
+    y: 66.5
+    z: -1994.5
     yaw: 180
     profession: WEAPONSMITH
     archetype: warrior
@@ -29,9 +29,9 @@ guides:
     id: factor_mira
     name: "Fator Mira"
     world: world
-    x: 2050
-    y: 68
-    z: -2015
+    x: 2051.5
+    y: 66.5
+    z: -2013.5
     yaw: 0
     profession: MASON
     archetype: merchant
@@ -42,9 +42,9 @@ guides:
     id: mestre_anvil
     name: "Mestre Anvil"
     world: world
-    x: 2025
-    y: 68
-    z: -2000
+    x: 2025.5
+    y: 69
+    z: -1999.5
     yaw: 270
     profession: TOOLSMITH
     archetype: builder

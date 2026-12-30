@@ -21,6 +21,12 @@ public class PowerShieldEffectTests {
     }
 
     @Test
+    public void messageShowsThePercentAndTheDamageBlocked() {
+        assertEquals("Shield absorbed 15% of damage (0.15 blocked).",
+                ShieldFeedback.fill("Shield absorbed $1% of damage ($2 blocked).", 15, "0.15"));
+    }
+
+    @Test
     public void clampPercent() {
         assertEquals(100, ShieldParams.clampPercent(150));
         assertEquals(0, ShieldParams.clampPercent(-5));

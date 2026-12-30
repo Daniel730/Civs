@@ -209,10 +209,6 @@ builder:
 merchant:
   icon: DIAMOND*64
   steps:
-  - type: build
-    region: plot7x7
-    rewards:
-      money: 100
   - type: buy
     region: shack
     rewards:
@@ -222,6 +218,10 @@ merchant:
         - GLASS*6
         - WHITE_WOOL*3
         - COBBLESTONE*64
+  - type: build
+    region: shack
+    rewards:
+      money: 100
   - type: upkeep
     region: shack
     rewards:

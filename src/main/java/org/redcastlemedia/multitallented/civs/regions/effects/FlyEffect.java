@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -24,7 +25,7 @@ public class FlyEffect implements Listener {
     private static final Set<UUID> flyingPlayers = new HashSet<>();
 
     public static void getInstance() {
-        Bukkit.getPluginManager().registerEvents(new IntruderEffect(), Civs.getInstance());
+        Bukkit.getPluginManager().registerEvents(new FlyEffect(), Civs.getInstance());
     }
 
     @EventHandler
@@ -34,9 +35,10 @@ public class FlyEffect implements Listener {
             return;
         }
         Player player = Bukkit.getPlayer(event.getUuid());
-        if (player != null) {
+        // Someone who may already fly, such as in creative, keeps that when leaving
+        if (player != null && !player.getAllowFlight()) {
             flyingPlayers.add(event.getUuid());
-            player.setFlying(true);
+            player.setAllowFlight(true);
         }
     }
 
@@ -45,7 +47,7 @@ public class FlyEffect implements Listener {
         if (flyingPlayers.contains(event.UUID)) {
             Player player = Bukkit.getPlayer(event.UUID);
             if (player != null) {
-                player.setFlying(false);
+                stopFlight(player);
             }
             flyingPlayers.remove(event.UUID);
         }
@@ -76,9 +78,15 @@ public class FlyEffect implements Listener {
         flyingPlayers.clear();
     }
 
+    private static void stopFlight(Player player) {
+        if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
+            player.setAllowFlight(false);
+        }
+    }
+
     private static void removeFlyFromPlayer(Player player) {
         if (player != null) {
-            player.setFlying(false);
+            stopFlight(player);
             player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 200, 1));
         }
     }

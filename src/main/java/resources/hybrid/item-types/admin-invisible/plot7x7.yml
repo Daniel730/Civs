@@ -1,3 +1,4 @@
+enabled: false # leftover lots only got in the way of real buildings
 type: region
 icon: GLASS
 shop-icon: GLASS

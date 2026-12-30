@@ -41,25 +41,6 @@ items:
     name: "{$classManaName$"
     desc: mana-desc{$maxMana$,,$manaRegen$
     actions: []
-  health:
-    index: 16
-    icon: COOKED_BEEF
-    name: health
-    desc: health-desc{$maxHealth$
-    actions: []
-  destroy:
-    index: 10
-    icon: BARRIER
-    name: destroy
-    actions:
-      - menu:confirmation?class=$class$&type=destroy
-  change-class:
-    index: 1
-    icon: ENCHANTING_TABLE
-    name: change-class
-    desc: change-class-desc
-    actions:
-      - menu:class-list
   back:
     index: 8
   spell^1:

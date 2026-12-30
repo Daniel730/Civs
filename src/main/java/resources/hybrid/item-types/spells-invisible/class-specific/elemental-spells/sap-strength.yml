@@ -55,6 +55,6 @@ components:
                   level: "$power^1#var$"
                   ticks: 40
                 potion^2:
-                  type: INCREASE_DAMAGE
+                  type: STRENGTH
                   level: "$power^1#var$"
                   ticks: 40

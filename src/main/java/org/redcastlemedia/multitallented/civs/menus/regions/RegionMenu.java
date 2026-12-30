@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -55,7 +56,7 @@ public class RegionMenu extends CustomMenu {
             failingUpkeeps.append(i).append(",");
         }
         if (!region.getFailingUpkeeps().isEmpty()) {
-            failingUpkeeps.substring(0, failingUpkeeps.length() - 1);
+            failingUpkeeps.setLength(failingUpkeeps.length() - 1);
             data.put("failingUpkeeps", failingUpkeeps.toString());
         } else {
             data.put("failingUpkeeps", "");
@@ -117,13 +118,22 @@ public class RegionMenu extends CustomMenu {
             cvItem.setDisplayName(region.getDisplayName(player));
             List<String> lore = new ArrayList<>(regionType.getLore(player, false));
             LocaleManager localeManager = LocaleManager.getInstance();
-            if (hasDefenseEffect(region) && !region.getFailingUpkeeps().isEmpty()) {
+            boolean stopped = RegionChestUtil.isEffectivelyStopped(region, regionType);
+            if (hasDefenseEffect(region) && !region.getFailingUpkeeps().isEmpty() && stopped) {
                 lore.add(localeManager.getTranslation(player, "defense-upkeep-warning"));
                 List<String> missing = RegionChestUtil.summarizeMissingUpkeepMaterials(region, regionType);
                 if (!missing.isEmpty()) {
                     lore.add(localeManager.getTranslation(player, "turret-repair-warning")
                             .replace("$1", String.join(", ", missing)));
                 }
+            } else if (stopped && region.getMissingBlocks().isEmpty()) {
+                // Every upkeep is failing: say why the structure stopped, right on its icon.
+                List<String> missing = RegionChestUtil.summarizeMissingUpkeepMaterials(region, regionType);
+                String reason = missing.isEmpty()
+                        ? localeManager.getTranslation(player, "region-upkeep-output-full")
+                        : localeManager.getTranslation(player, "region-upkeep-missing")
+                                .replace("$2", String.join(", ", missing));
+                lore.add(ChatColor.RED + reason.replace("$1", regionType.getDisplayName(player)));
             }
             if (RegionChestUtil.isFarmRegion(region)) {
                 int toolDurability = RegionChestUtil.getLowestToolDurabilityPercent(region);
@@ -137,12 +147,10 @@ public class RegionMenu extends CustomMenu {
             putActions(civilian, menuIcon, itemStack, count);
             return itemStack;
         } else if ("upkeep-not-working".equals(menuIcon.getKey()) &&
-                region.getFailingUpkeeps().size() < regionType.getUpkeeps().size() &&
-                region.getMissingBlocks().isEmpty()) {
+                !RegionChestUtil.isEffectivelyStopped(region, regionType)) {
             return new ItemStack(Material.AIR);
         } else if ("upkeep-working".equals(menuIcon.getKey()) &&
-                (region.getFailingUpkeeps().size() >= regionType.getUpkeeps().size() ||
-                !region.getMissingBlocks().isEmpty())) {
+                RegionChestUtil.isEffectivelyStopped(region, regionType)) {
             return new ItemStack(Material.AIR);
         } else if ("destroy".equals(menuIcon.getKey())) {
             boolean isIndestructible = region.getEffects().containsKey("indestructible");

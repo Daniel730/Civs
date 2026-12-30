@@ -62,7 +62,7 @@ public class PowerShieldEffect implements Listener {
         double absorbed = original - scaled;
         event.setDamage(Math.max(0, scaled));
         if (absorbed > 0.01) {
-            ShieldFeedback.notify(player, absorbed);
+            ShieldFeedback.notify(player, reduction, absorbed);
         }
     }
 

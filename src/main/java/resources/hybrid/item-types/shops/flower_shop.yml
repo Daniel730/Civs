@@ -32,7 +32,7 @@ upkeep:
     payout: 2 #$240 per day
   1:
     input:
-      - DEAD_BUSH*2,FERN*2,LARGE_FERN*2,GRASS*2,TALL_GRASS*2
+      - DEAD_BUSH*2,FERN*2,LARGE_FERN*2,SHORT_GRASS*2,TALL_GRASS*2
       - LILAC*2,ROSE_BUSH*2,PEONY*2,SUNFLOWER*2
     payout: 1 #120 per day
 

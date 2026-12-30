@@ -213,13 +213,22 @@ public class CustomMenu {
     }
 
     /**
-     * Title shown at the top of the inventory GUI. Defaults to the internal menu
-     * {@link #getName() name}; subclasses may override to show a human-friendly,
+     * Title shown at the top of the inventory GUI. Uses the translation of the menu
+     * name ({@code menu-title-<name>}) when the player's language has one, otherwise the
+     * {@link #getName() name} from the menu file; subclasses may override to show a human-friendly,
      * context-specific title (e.g. the region type's display name). This value is
      * only the visible title and is NOT used to route clicks (see
      * {@code MenuManager.openMenus}), so overriding it is safe.
      */
     protected String getMenuTitle(Civilian civilian) {
+        if (getName() == null) {
+            return null;
+        }
+        LocaleManager localeManager = LocaleManager.getInstance();
+        String key = "menu-title-" + getName().toLowerCase(Locale.ROOT).replace(' ', '-');
+        if (localeManager.hasTranslation(civilian.getLocale(), key)) {
+            return localeManager.getTranslation(civilian.getLocale(), key);
+        }
         return getName();
     }
 

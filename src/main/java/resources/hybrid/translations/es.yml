@@ -1065,4 +1065,12 @@ req-build: Primero debes construir un $1
 switch-spell-cast: Cambie a este elemento para usarlo.
 view-all-classes: Ver todas las clases
 new-class: Nueva Clase
-default-name: Soldado
+class-managed-externally: "@{YELLOW}Tu clase sigue tu camino en el RPG. Usa /rpg hub para ver tu progreso."
+default-name: Aventurero
+default-desc: "Mana: 50 Regen: 1/s\nArmas: Todas\nArmadura: Pesada\nTu clase sigue el camino elegido en el RPG."
+warrior-name: Guerrero
+warrior-desc: "Camino del Guerrero: combate, defensa y fuerza. Todas las armas y hechizos desbloqueados."
+merchant-name: Comerciante
+merchant-desc: "Camino del Comerciante: comercio, tiendas y prosperidad. Todas las armas y hechizos desbloqueados."
+builder-name: Constructor
+builder-desc: "Camino del Constructor: obras, villas y expansión. Todas las armas y hechizos desbloqueados."

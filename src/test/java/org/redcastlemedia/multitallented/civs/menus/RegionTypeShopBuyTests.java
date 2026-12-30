@@ -17,7 +17,9 @@ import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.TestUtil;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
+import org.redcastlemedia.multitallented.civs.regions.RegionManager;
 import org.redcastlemedia.multitallented.civs.regions.RegionsTests;
+import org.redcastlemedia.multitallented.civs.towns.TownManager;
 import org.redcastlemedia.multitallented.civs.util.Constants;
 import org.redcastlemedia.multitallented.civs.util.PermissionUtil;
 
@@ -33,6 +35,11 @@ public class RegionTypeShopBuyTests extends TestUtil {
 
     @Before
     public void setup() {
+        // Isolate from earlier suites that leave regions / stash on shared singletons (CI order).
+        RegionManager.getInstance().reload();
+        TownManager.getInstance().reload();
+        CivilianManager.getInstance().reload();
+        CivilianManager.getInstance().getCivilian(player.getUniqueId()).getStashItems().clear();
         MenuManager.getInstance().clearOpenMenus();
         RegionsTests.loadRegionTypeCobble();
         previousPerm = Civs.perm;

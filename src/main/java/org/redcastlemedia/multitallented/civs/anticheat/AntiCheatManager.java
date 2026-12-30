@@ -37,8 +37,6 @@ public class AntiCheatManager implements Listener {
     private void setupDependencies() {
         if (Bukkit.getPluginManager().isPluginEnabled("NoCheatPlus")) {
             noCheatPlus = (NoCheatPlus) Bukkit.getPluginManager().getPlugin("NoCheatPlus");
-        } else if (Bukkit.getPluginManager().isPluginEnabled("Reflex")) {
-            new ReflexListener();
         } else if (Bukkit.getPluginManager().isPluginEnabled("Spartan")) {
             new SpartanListener();
         } else if (Bukkit.getPluginManager().isPluginEnabled("WitherAC")) {
@@ -52,8 +50,6 @@ public class AntiCheatManager implements Listener {
     public void onPluginEnable(PluginEnableEvent event) {
         if (event.getPlugin().getName().equalsIgnoreCase("NoCheatPlus")) {
             noCheatPlus = (NoCheatPlus) event.getPlugin();
-        } else if (event.getPlugin().getName().equalsIgnoreCase("Reflex")) {
-            new ReflexListener();
         } else if (event.getPlugin().getName().equalsIgnoreCase("Spartan")) {
             new SpartanListener();
         } else if (event.getPlugin().getName().equalsIgnoreCase("WitherAC")) {

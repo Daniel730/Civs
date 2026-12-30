@@ -248,6 +248,12 @@ public abstract class CivItem extends CVItem {
                 .replace(ChatColor.stripColor(ConfigManager.getInstance().getCivsItemPrefix()), "").toLowerCase());
     }
 
+    /** The name a player reads for a region or town type. An unknown type keeps its internal name. */
+    public static String displayNameOf(String type, Player player) {
+        CivItem civItem = ItemManager.getInstance().getItemType(type.toLowerCase());
+        return civItem == null ? type : civItem.getDisplayName(player);
+    }
+
     public String getDisplayName(Player player) {
         if (player == null) {
             return LocaleManager.getInstance().getTranslation(ConfigManager.getInstance().getDefaultLanguage(),

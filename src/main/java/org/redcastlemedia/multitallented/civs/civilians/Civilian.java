@@ -197,6 +197,12 @@ public class Civilian {
         }
     }
 
+    /** Goes after a refusal, such as " (42s)"; only makes sense while {@link #isInCombat()}. */
+    public String getCombatTimeLeft() {
+        long left = lastDamage + ConfigManager.getInstance().getCombatTagDuration() * 1000L - System.currentTimeMillis();
+        return " (" + Math.max(1, (left + 999) / 1000) + "s)";
+    }
+
     public boolean isInCombat() {
         if (lastDamage < 0) {
             return false;

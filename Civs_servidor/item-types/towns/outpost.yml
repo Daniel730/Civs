@@ -5,7 +5,7 @@ shop-icon: GUNPOWDER
 name: Outpost
 max: 2
 price: 200
-group:
+groups:
   - outpost
 level: 2
 

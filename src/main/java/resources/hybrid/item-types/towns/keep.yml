@@ -3,7 +3,7 @@ icon: TNT
 name: Keep
 max: 2
 price: 800
-group:
+groups:
 - outpost
 level: 3
 
@@ -34,7 +34,7 @@ effects:
 - deny_mob_spawn
 - control_override
 - power_shield
-- potion:DAMAGE_RESISTANCE.20.0
+- potion:RESISTANCE.20.0
 
 power: 514
 max-power: 1028

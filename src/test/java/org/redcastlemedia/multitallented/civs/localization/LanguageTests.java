@@ -3,6 +3,7 @@ package org.redcastlemedia.multitallented.civs.localization;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -13,6 +14,8 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.Test;
+import org.mockito.MockedStatic;
+import org.redcastlemedia.multitallented.civs.ConfigManager;
 import org.redcastlemedia.multitallented.civs.SuccessException;
 import org.redcastlemedia.multitallented.civs.TestUtil;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
@@ -85,5 +88,21 @@ public class LanguageTests extends TestUtil {
         assertEquals("", localeManager.getTranslation("en", "missing-key-for-dedupe-test-name"));
         assertEquals("", localeManager.getTranslation("en", "missing-key-for-dedupe-test-name"));
         assertEquals("", localeManager.getTranslation("en", "another-missing-key-name"));
+    }
+
+    @Test
+    public void keyMissingInTheDefaultLanguageShouldFallBackToEnglish() {
+        LocaleManager localeManager = LocaleManager.getInstance();
+        localeManager.languageMap.put("xx", new HashMap<>());
+        ConfigManager config = mock(ConfigManager.class);
+        when(config.getDefaultLanguage()).thenReturn("xx");
+        when(config.getPrefixAllText()).thenReturn("");
+        try (MockedStatic<ConfigManager> configs = mockStatic(ConfigManager.class)) {
+            configs.when(ConfigManager::getInstance).thenReturn(config);
+            assertEquals("Karma: 2", localeManager.getTranslation("xx", "karma{2"));
+            assertEquals("Karma: $1", localeManager.getRawTranslation("xx", "karma"));
+        } finally {
+            localeManager.languageMap.remove("xx");
+        }
     }
 }

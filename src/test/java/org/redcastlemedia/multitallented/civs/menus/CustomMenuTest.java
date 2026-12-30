@@ -14,6 +14,7 @@ import org.redcastlemedia.multitallented.civs.Civs;
 import org.redcastlemedia.multitallented.civs.TestUtil;
 import org.redcastlemedia.multitallented.civs.civilians.Civilian;
 import org.redcastlemedia.multitallented.civs.civilians.CivilianManager;
+import org.redcastlemedia.multitallented.civs.localization.LocaleManager;
 
 public class CustomMenuTest extends TestUtil {
 
@@ -57,5 +58,21 @@ public class CustomMenuTest extends TestUtil {
         CustomMenu customMenu = new CustomMenu();
 
         assertTrue(customMenu.getActions(civilian, itemStack).isEmpty());
+    }
+
+    @Test
+    public void titleShouldFollowThePlayersLanguage() {
+        LocaleManager localeManager = LocaleManager.getInstance();
+        Civilian civilian = CivilianManager.getInstance().getCivilian(TestUtil.player.getUniqueId());
+        CustomMenu customMenu = new CustomMenu() {
+            @Override
+            public String getName() {
+                return "Test Title";
+            }
+        };
+        assertEquals("Test Title", customMenu.getMenuTitle(civilian));
+
+        localeManager.addTranslation(civilian.getLocale(), "menu-title-test-title", "Título");
+        assertEquals("Título", customMenu.getMenuTitle(civilian));
     }
 }
