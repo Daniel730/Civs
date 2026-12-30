@@ -27,6 +27,8 @@ import org.redcastlemedia.multitallented.civs.util.Util;
  */
 public final class RegionChestUtil {
 
+    private static final int SUPPLY_SLOTS = 9;
+
     private RegionChestUtil() {
     }
 
@@ -42,17 +44,21 @@ public final class RegionChestUtil {
         return UnloadedInventoryHandler.getInstance().getChestInventory(region.getLocation());
     }
 
+    /**
+     * Farms leave what they make in the nearest other chest with room for it. When those are all full it goes to the
+     * center chest, as long as a row stays free there for tools and supplies.
+     */
     public static CVInventory findOutputChest(Region region, ItemStack... outputs) {
         if (!isFarmRegion(region)) {
             return getInputChest(region);
         }
-        Location center = region.getLocation();
+        Location centerLocation = region.getLocation();
         List<Location> chestLocations = findChestLocations(region);
         if (chestLocations.isEmpty()) {
             return null;
         }
 
-        Location inputBlock = center.getBlock().getLocation();
+        Location inputBlock = centerLocation.getBlock().getLocation();
         List<Location> outputCandidates = new ArrayList<>();
         for (Location chestLocation : chestLocations) {
             if (!sameBlock(inputBlock, chestLocation)) {
@@ -63,7 +69,7 @@ public final class RegionChestUtil {
             outputCandidates.add(inputBlock);
         }
 
-        outputCandidates.sort(Comparator.comparingDouble(loc -> loc.distanceSquared(center)));
+        outputCandidates.sort(Comparator.comparingDouble(loc -> loc.distanceSquared(centerLocation)));
 
         CVInventory fallback = null;
         for (Location candidate : outputCandidates) {
@@ -78,7 +84,24 @@ public final class RegionChestUtil {
                 return inventory;
             }
         }
+        if (fallback != null && outputs != null && outputs.length > 0) {
+            CVInventory center = getInputChest(region);
+            if (center.isValid() && emptySlots(center) >= SUPPLY_SLOTS + outputs.length
+                    && center.checkAddItems(outputs).isEmpty()) {
+                return center;
+            }
+        }
         return fallback;
+    }
+
+    private static int emptySlots(CVInventory inventory) {
+        int empty = 0;
+        for (ItemStack itemStack : inventory.getContents()) {
+            if (itemStack == null || itemStack.getType() == Material.AIR) {
+                empty++;
+            }
+        }
+        return empty;
     }
 
     public static List<Location> findChestLocations(Region region) {
